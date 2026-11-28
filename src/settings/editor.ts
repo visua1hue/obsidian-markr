@@ -551,6 +551,11 @@ export class MarkerEditor {
 		// the icon color), an empty badge has no background. One reset button
 		// after the swatches empties both.
 
+		// In dark mode a slot without its own color shows the light one. The
+		// swatch shows that color as is, and the tooltip says where it comes from.
+		const swatchTooltip = (tooltip: string, own: string | undefined, inherited: string | undefined) =>
+			own === undefined && inherited !== undefined ? `${tooltip}, from Light Mode` : tooltip;
+
 		const createSwatch = (tooltip: string) => {
 			const wrap = row2.createDiv({
 				cls: "mr-settings-color-wrap",
@@ -575,10 +580,13 @@ export class MarkerEditor {
 			emptyClass: string;
 			/** Picker start value while empty. */
 			emptyValue: () => string;
+			/** This mode's own color and the inherited one, for the tooltip. */
+			sources: () => [string | undefined, string | undefined];
 		}) => {
 			const { wrap, input } = createSwatch(cfg.tooltip);
 			const sync = () => {
 				const value = cfg.get();
+				wrap.setAttribute("aria-label", swatchTooltip(cfg.tooltip, ...cfg.sources()));
 				wrap.toggleClass(cfg.emptyClass, value === undefined);
 				input.value = value ?? cfg.emptyValue();
 				// The automatic band previews its computed color as an inner ring,
@@ -603,11 +611,16 @@ export class MarkerEditor {
 		const fgSwatch = createSwatch("Marker color");
 		const syncFg = () => {
 			fgSwatch.input.value = shown().fg ?? themeTextColor() ?? "#000000";
+			fgSwatch.wrap.setAttribute(
+				"aria-label",
+				swatchTooltip("Marker color", draft.fg, draft.inherited.fg),
+			);
 		};
 		syncFg();
 		if (!opts.disabled) {
 			fgSwatch.input.addEventListener("input", () => {
 				draft.fg = fgSwatch.input.value;
+				syncFg();
 				// An automatic band follows the icon color.
 				band.sync();
 				updatePreview();
@@ -622,6 +635,7 @@ export class MarkerEditor {
 			emptyClass: "mr-settings-color-wrap--auto",
 			// The mode on screen, which for the creator row can differ from draft.mode.
 			emptyValue: () => autoBandColor(shown().fg, editMode()),
+			sources: () => [draft.bg, draft.inherited.bg],
 		});
 
 		const badge = optionalSwatch({
@@ -630,6 +644,7 @@ export class MarkerEditor {
 			set: (value) => { draft.badgeBg = value; },
 			emptyClass: "mr-settings-color-wrap--unset",
 			emptyValue: () => "#ffffff",
+			sources: () => [draft.badgeBg, draft.inherited.badgeBg],
 		});
 
 		if (!opts.disabled) {
