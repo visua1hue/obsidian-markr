@@ -63,9 +63,12 @@ const DEFAULT_DRAFT: CustomMarkerDraft = {
 	inherited: {},
 };
 
-/** The mode whose colors settings edit: the one Obsidian is in. */
+/**
+ * The mode whose colors settings edit: the one Obsidian is in. Every window
+ * carries the same theme class, so any focused one gives the answer.
+ */
 export function editMode(): ThemeMode {
-	return document.body.hasClass("theme-dark") ? "dark" : "light";
+	return activeDocument.body.hasClass("theme-dark") ? "dark" : "light";
 }
 
 const PRIORITY_ORDER: Record<
