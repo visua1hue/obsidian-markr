@@ -42,26 +42,41 @@ body.theme-dark[data-markr] .mr-colorized {
 	--mr-marker-fg: var(--mr-marker-fg-dark);
 }
 
-/* Shared marker band — color, radius, and the inset "floating band" mask are
-   shared across editor lines and reading-view rows. CSS variables
-   (--mr-marker-bg / --mr-marker-fg) are bound by cssVars.ts via the
-   `.mr-line-<id>` class both surfaces carry.
+/* Shared marker band. CSS variables (--mr-marker-bg / --mr-marker-fg) are
+   bound by cssVars.ts via the `.mr-line-<id>` class both surfaces carry.
+
+   Each band host sets --mr-band-paint; its ::after draws that color inset 2px
+   from the top and bottom, behind the text. The 2px gap is transparent, so the
+   band floats on whatever is behind the line. The old mask painted the gap in
+   --background-primary, which showed as an outline on themes or snippets that
+   give the note a different background (#7). Clearing rules set the variable
+   to transparent.
 
    INVARIANT: .mr-rv-row must never carry vertical margin / padding / transform.
    It is injected where inline label text was, so any vertical box stacks on the
-   <li>'s native metrics and breaks margin-collapse list spacing. The inset mask
-   provides visual separation at zero layout cost. */
+   <li>'s native metrics and breaks margin-collapse list spacing. The inset
+   pseudo-element provides visual separation at zero layout cost. */
 .cm-line.mr-line,
-.mr-rv-row {
-	background: color-mix(
-		in oklch,
-		var(--mr-marker-bg, transparent) var(--mr-tint, 28%),
-		transparent
-	);
+.mr-rv-row,
+li.mr-rv-li,
+li[data-mr-row="task"]:not(.mr-rv-li) > p:first-of-type {
+	--mr-band-paint: color-mix(in oklch, var(--mr-marker-bg, transparent) var(--mr-tint, 28%), transparent);
+	position: relative;
+	isolation: isolate;
 	border-radius: var(--mr-line-radius);
-	box-shadow:
-		inset 0 2px 0 var(--background-primary),
-		inset 0 -2px 0 var(--background-primary);
+}
+
+.cm-line.mr-line::after,
+.mr-rv-row::after,
+li.mr-rv-li::after,
+li[data-mr-row="task"]:not(.mr-rv-li) > p:first-of-type::after {
+	content: "";
+	position: absolute;
+	inset: 2px 0;
+	background: var(--mr-band-paint);
+	border-radius: inherit;
+	pointer-events: none;
+	z-index: -1;
 }
 
 /* Editor line owns its box — CM6 measures it, so vertical margin is safe here
@@ -83,18 +98,9 @@ body.theme-dark[data-markr] .mr-colorized {
 	line-height: inherit;
 }
 
-/* Tight + task reading-view <li>: band on the <li> itself. The post-processor
-   adds this class for any single-line item (pCount ≤ 1, no nested list).
-   --mr-band-bg cascades to ::before on numbered items without duplicating
-   color-mix(). */
-li.mr-rv-li {
-	--mr-band-bg: color-mix(in oklch, var(--mr-marker-bg, transparent) var(--mr-tint, 28%), transparent);
-	background: var(--mr-band-bg);
-	border-radius: var(--mr-line-radius);
-	box-shadow:
-		inset 0 2px 0 var(--background-primary),
-		inset 0 -2px 0 var(--background-primary);
-}
+/* Tight + task reading-view <li>: band on the <li> itself (shared rule above).
+   The post-processor adds this class for any single-line item (pCount ≤ 1, no
+   nested list). --mr-band-paint also feeds the numbered ::before below. */
 
 /* Bullet + task items: zero the Obsidian margin and replace it with equal
    padding so the <li> box spans from the <ul> left edge to the right edge
@@ -132,15 +138,13 @@ li.mr-rv-li[data-mr-row="numbered"] {
 li.mr-rv-li[data-mr-row="numbered"]::before {
 	content: '';
 	position: absolute;
-	inset-block: 0;
+	inset-block: 2px;
 	inset-inline-end: 100%;
 	width: 3ch;
-	background: var(--mr-band-bg);
+	background: var(--mr-band-paint);
 	border-start-start-radius: var(--mr-line-radius);
 	border-end-start-radius: var(--mr-line-radius);
-	box-shadow:
-		inset 0 2px 0 var(--background-primary),
-		inset 0 -2px 0 var(--background-primary);
+	z-index: -1;
 }
 
 .markdown-rendered ol ol > li.mr-rv-li[data-mr-row="numbered"]::before,
@@ -150,8 +154,7 @@ li.mr-rv-li[data-mr-row="numbered"]::before {
 
 /* li.mr-rv-li owns the visual band — clear it from the inner row. */
 li.mr-rv-li .mr-rv-row {
-	background: none;
-	box-shadow: none;
+	--mr-band-paint: transparent;
 }
 
 /* Bullets with nested children (hasNested=true → no mr-rv-li): zero <li>
@@ -203,14 +206,11 @@ li[data-mr-row="task"]:not(.mr-rv-li):not(:has(> p)) {
 li[data-mr-row="task"]:not(.mr-rv-li):not(:has(> p))::before {
 	content: '';
 	position: absolute;
-	inset-block-start: 0;
+	inset-block-start: 2px;
 	inset-inline: 0;
-	height: 1lh;
+	height: calc(1lh - 4px);
 	background: color-mix(in oklch, var(--mr-marker-bg, transparent) var(--mr-tint, 28%), transparent);
 	border-radius: var(--mr-line-radius);
-	box-shadow:
-		inset 0 2px 0 var(--background-primary),
-		inset 0 -2px 0 var(--background-primary);
 	z-index: -1;
 }
 
@@ -221,16 +221,10 @@ li[data-mr-row="task"]:not(.mr-rv-li) > p:first-of-type {
 	   there by Obsidian); padding keeps content position unchanged. */
 	margin-inline-start: -3ch;
 	padding-inline-start: 3ch;
-	background: color-mix(in oklch, var(--mr-marker-bg, transparent) var(--mr-tint, 28%), transparent);
-	border-radius: var(--mr-line-radius);
-	box-shadow:
-		inset 0 2px 0 var(--background-primary),
-		inset 0 -2px 0 var(--background-primary);
 }
 
 li[data-mr-row="task"]:not(.mr-rv-li) .mr-rv-row {
-	background: none;
-	box-shadow: none;
+	--mr-band-paint: transparent;
 }
 
 /* Numbered items with nested content: extend .mr-rv-row left via negative
@@ -251,7 +245,11 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 
 @supports (corner-shape: squircle) {
 	.cm-line.mr-line,
+	.cm-line.mr-line::after,
 	li.mr-rv-li,
+	li.mr-rv-li::after,
+	.mr-rv-row::after,
+	li[data-mr-row="task"]:not(.mr-rv-li) > p:first-of-type::after,
 	li.mr-rv-li[data-mr-row="numbered"]::before,
 	li[data-mr-row="task"]:not(.mr-rv-li):not(:has(> p))::before,
 	li[data-mr-row="task"]:not(.mr-rv-li) > p,
