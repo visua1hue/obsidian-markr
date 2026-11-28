@@ -2,9 +2,10 @@
 // button, color swatches with their reset button, hotkey button, and badge.
 // MarkerEditor (markerEditor.ts) builds the rows and saves what they edit.
 
-import { App, Notice, getIcon, setIcon } from "obsidian";
+import { App, Notice, setIcon } from "obsidian";
 
 import { customCommandId } from "../commands";
+import { drawIcon, forgetIcon } from "../icons/vaultIcons";
 import { autoBandColor } from "../theme/autoBand";
 import { markerCssVars } from "../theme/cssVars";
 import { drawPriorityGlyph } from "../theme/priorityGlyph";
@@ -85,6 +86,7 @@ export function buildRowInputs(
 		if (el) {
 			const hasContent = draft.trigger.trim().length > 0 || draft.icon.length > 0;
 			if (!hasContent) {
+				forgetIcon(el);
 				el.empty();
 				el.addClass("mr-settings-creator-badge");
 				el.removeClass("mr-colorized", "mr-badge-icon");
@@ -321,9 +323,11 @@ export function buildRowInputs(
 function updateIconButton(btn: HTMLElement, iconId: string): void {
 	btn.empty();
 	if (iconId) {
-		setIcon(btn, iconId);
 		btn.removeClass("mr-settings-icon-btn--placeholder");
+		// A vault icon whose file is missing shows a crossed-out image.
+		drawIcon(btn, iconId, { missing: (el) => setIcon(el, "image-off") });
 	} else {
+		forgetIcon(btn);
 		setIcon(btn, "squircle-dashed");
 		btn.addClass("mr-settings-icon-btn--placeholder");
 	}
@@ -381,15 +385,14 @@ function applyBadgeContent(
 	icon: string,
 	fallbackText: string,
 ): void {
-	badge.empty();
-	if (icon) {
-		const iconEl = getIcon(icon);
-		if (iconEl) {
-			badge.addClass("mr-badge-icon");
-			badge.appendChild(iconEl);
-			return;
-		}
+	const showText = (el: HTMLElement) => {
+		el.removeClass("mr-badge-icon");
+		el.setText(fallbackText);
+	};
+	if (!icon) {
+		forgetIcon(badge);
+		showText(badge);
+		return;
 	}
-	badge.removeClass("mr-badge-icon");
-	badge.textContent = fallbackText;
+	drawIcon(badge, icon, { drawn: (el) => el.addClass("mr-badge-icon"), missing: showText });
 }

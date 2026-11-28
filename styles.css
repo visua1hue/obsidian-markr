@@ -923,6 +923,12 @@ button.mr-settings-icon-btn {
 	height: 1rem;
 }
 
+/* "No Icon (Reset)" is always red, like Obsidian's destructive menu items. */
+.mr-icon-suggestion--reset .mr-icon-suggestion-label {
+	color: var(--text-error);
+}
+
+
 /* ── Phone layout ────────────────────────────────────────────────────────── */
 /* .is-phone is set by Obsidian on real devices and dev:mobile emulation.    */
 
@@ -1003,4 +1009,15 @@ body.is-phone[data-markr] .setting-item.mr-settings-marker-row {
 .is-phone .mr-settings-input {
 	height: 32px;
 	padding-inline: 0.5rem;
+}
+
+/* Off-screen <svg> that measures a vault icon's shapes while its file is read
+   (icons/svgImport.ts). getBBox() needs it rendered, but never visible. */
+.mr-svg-measure {
+	position: fixed;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
 }

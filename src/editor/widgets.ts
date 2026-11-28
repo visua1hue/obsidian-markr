@@ -1,12 +1,13 @@
 import { WidgetType } from "@codemirror/view";
-import { setIcon } from "obsidian";
+import { drawIcon } from "../icons/vaultIcons";
 import type { MarkerDef } from "../settings/types";
 import type { MarkerCssVars } from "../theme/cssVars";
 import { drawPriorityGlyph } from "../theme/priorityGlyph";
 
 /** What the badge draws in place of the trigger text. */
 export type BadgeContent =
-	| { kind: "icon"; icon: string }
+	/** `fallback` shows while a vault icon's file is missing or still loading. */
+	| { kind: "icon"; icon: string; fallback: string }
 	| { kind: "priority"; id: Extract<MarkerDef, { kind: "priority" }>["id"] };
 
 export class BadgeWidget extends WidgetType {
@@ -26,7 +27,8 @@ export class BadgeWidget extends WidgetType {
 			other.content.kind === this.content.kind &&
 			(other.content.kind === "icon"
 				? this.content.kind === "icon" &&
-					other.content.icon === this.content.icon
+					other.content.icon === this.content.icon &&
+					other.content.fallback === this.content.fallback
 				: this.content.kind === "priority" &&
 					other.content.id === this.content.id) &&
 			other.label === this.label &&
@@ -49,8 +51,14 @@ export class BadgeWidget extends WidgetType {
 		el.className = `mr-badge mr-badge-${this.defId} mr-colorized`;
 		el.setCssProps(this.cssVars);
 		if (this.content.kind === "icon") {
-			el.addClass("mr-badge-icon");
-			setIcon(el, this.content.icon);
+			const { fallback } = this.content;
+			drawIcon(el, this.content.icon, {
+				drawn: (badge) => badge.addClass("mr-badge-icon"),
+				missing: (badge) => {
+					badge.removeClass("mr-badge-icon");
+					badge.setText(fallback);
+				},
+			});
 		} else {
 			el.addClass("mr-badge-drawn");
 			el.appendChild(drawPriorityGlyph(this.content.id));

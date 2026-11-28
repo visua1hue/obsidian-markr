@@ -278,6 +278,9 @@ export class MarkerEditor {
 			(m) => m.id === markerId,
 		);
 		if (!marker) return;
+		// This row didn't pick another icon: keep the one saved now, which a
+		// file rename may have changed since the row was built.
+		if (draft.icon === draft.savedIcon) draft.icon = draft.savedIcon = marker.icon ?? "";
 		if (isDraftEqual(draft, draftFromMarker(marker, draft.mode))) return;
 
 		const parsed = parseDraft(draft);
@@ -303,6 +306,7 @@ export class MarkerEditor {
 					: e,
 			),
 		}));
+		draft.savedIcon = parsed.icon ?? "";
 	}
 
 	private async maybeCommitCreator(): Promise<void> {

@@ -4,6 +4,7 @@ import { MarkrSettingTab } from "./settings";
 import { buildMarkrExtension } from "./editor/viewPlugin";
 import { buildPostProcessor } from "./reading/postProcessor";
 import { registerCommands, syncCustomMarkerCommands } from "./commands";
+import { registerVaultIconEvents } from "./icons/vaultEvents";
 
 // Priority markers aren't user-editable, so a saved copy is never user
 // intent -- always resync from defaults so fixes reach existing vaults.
@@ -43,6 +44,9 @@ export default class MarkrPlugin extends Plugin {
 				this.markBody(win.document.body);
 			}),
 		);
+
+		// Before the editor extension, so badges can read vault icons on first draw.
+		registerVaultIconEvents(this);
 
 		this.registerEditorExtension(buildMarkrExtension(() => this.settings));
 		this.registerMarkdownPostProcessor(

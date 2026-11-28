@@ -19,6 +19,12 @@ export interface CustomMarkerDraft {
 	trigger: string;
 	label: string;
 	icon: string;
+	/**
+	 * The saved icon this row last showed. While `icon` still equals it, the
+	 * row hasn't picked another, so a save keeps whatever is saved by then,
+	 * such as a vault icon's new path after its file was renamed.
+	 */
+	savedIcon: string;
 	mode: ThemeMode;
 	/** Undefined means inherited, else automatic. */
 	bg?: string;
@@ -32,6 +38,7 @@ export const DEFAULT_DRAFT: CustomMarkerDraft = {
 	trigger: "",
 	label: "",
 	icon: "",
+	savedIcon: "",
 	mode: "light",
 	// No fg: a new marker's icon follows the theme's text color until one is picked.
 	inherited: {},
@@ -91,6 +98,7 @@ export function draftFromMarker(
 		trigger: marker.trigger,
 		label: marker.label,
 		icon: marker.icon ?? "",
+		savedIcon: marker.icon ?? "",
 		mode,
 	};
 	if (mode === "light") {
@@ -120,6 +128,7 @@ export function draftFromPriority(
 		trigger: marker.trigger,
 		label: marker.label,
 		icon: "",
+		savedIcon: "",
 		mode,
 		bg: colors.bg,
 		fg: colors.fg,
