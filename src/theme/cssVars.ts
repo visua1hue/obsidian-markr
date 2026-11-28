@@ -1,4 +1,5 @@
 import type { ColorPair, MarkerColor } from "../settings/types";
+import { autoBandColor, type ThemeMode } from "./autoBand";
 
 export type MarkerCssVars = {
 	"--mr-marker-bg-light": string;
@@ -17,13 +18,22 @@ function resolveColor(color: MarkerColor): {
 	return { light: color.light, dark: color.dark };
 }
 
+/** An icon color left unset follows the theme's text color in both modes. */
+const THEME_TEXT = "var(--text-normal)";
+
+// Wrapped in a variable so turning "Automatic background tint" off can swap in
+// a grey from CSS (body.mr-auto-tint-off) without re-rendering every line.
+function autoBand(fg: string | undefined, mode: ThemeMode): string {
+	return `var(--mr-auto-tint, ${autoBandColor(fg, mode)})`;
+}
+
 export function markerCssVars(color: MarkerColor, badgeBg?: string): MarkerCssVars {
 	const c = resolveColor(color);
 	const vars: MarkerCssVars = {
-		"--mr-marker-bg-light": c.light.bg,
-		"--mr-marker-fg-light": c.light.fg,
-		"--mr-marker-bg-dark": c.dark.bg,
-		"--mr-marker-fg-dark": c.dark.fg,
+		"--mr-marker-bg-light": c.light.bg ?? autoBand(c.light.fg, "light"),
+		"--mr-marker-fg-light": c.light.fg ?? THEME_TEXT,
+		"--mr-marker-bg-dark": c.dark.bg ?? autoBand(c.dark.fg, "dark"),
+		"--mr-marker-fg-dark": c.dark.fg ?? THEME_TEXT,
 	};
 	if (badgeBg !== undefined) vars["--mr-badge-bg"] = badgeBg;
 	return vars;
