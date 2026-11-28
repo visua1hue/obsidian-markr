@@ -1,7 +1,18 @@
+// No tsconfig includes this file, and an editor's fallback project may not
+// load @types/node on its own.
+/// <reference types="node" />
 import tseslint from 'typescript-eslint';
 import obsidianmd from "eslint-plugin-obsidianmd";
 import globals from "globals";
 import { globalIgnores } from "eslint/config";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = dirname(fileURLToPath(import.meta.url));
+
+// `npm run lint:scanner` types src/ from tsconfig.scanner.json, without
+// @types/node, the way Obsidian's community plugin scanner sees it.
+const scanner = process.env.MARKR_LINT_SCANNER === "1";
 
 export default tseslint.config(
 	{
@@ -14,16 +25,21 @@ export default tseslint.config(
 				createSvg: "readonly",
 				createFragment: "readonly",
 			},
-			parserOptions: {
-				projectService: {
-					allowDefaultProject: [
-						'eslint.config.js',
-						'manifest.json'
-					]
-				},
-				tsconfigRootDir: import.meta.dirname,
-				extraFileExtensions: ['.json']
-			},
+			parserOptions: scanner
+				? {
+						project: "./tsconfig.scanner.json",
+						tsconfigRootDir: root,
+					}
+				: {
+						projectService: {
+							allowDefaultProject: [
+								'eslint.config.js',
+								'manifest.json'
+							]
+						},
+						tsconfigRootDir: root,
+						extraFileExtensions: ['.json']
+					},
 		},
 	},
 	...obsidianmd.configs.recommended,
