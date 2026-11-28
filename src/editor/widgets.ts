@@ -39,7 +39,8 @@ export class BadgeWidget extends WidgetType {
 				this.cssVars["--mr-marker-bg-dark"] &&
 			other.cssVars["--mr-marker-fg-dark"] ===
 				this.cssVars["--mr-marker-fg-dark"] &&
-			other.cssVars["--mr-badge-bg"] === this.cssVars["--mr-badge-bg"]
+			other.cssVars["--mr-badge-bg-light"] === this.cssVars["--mr-badge-bg-light"] &&
+			other.cssVars["--mr-badge-bg-dark"] === this.cssVars["--mr-badge-bg-dark"]
 		);
 	}
 

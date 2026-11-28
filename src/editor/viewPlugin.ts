@@ -26,8 +26,8 @@ function buildMarkerDecorations(
 	const badgeBg =
 		def.badgeBg ??
 		(def.kind === "priority" ? "var(--mr-marker-bg)" : undefined);
-	const cssVars = markerCssVars(def.color, badgeBg);
-	const style = markerStyleAttr(def.color, badgeBg);
+	const cssVars = markerCssVars(def.color, badgeBg, def.badgeBgDark);
+	const style = markerStyleAttr(def.color, badgeBg, def.badgeBgDark);
 	const content: BadgeContent | null =
 		def.kind === "priority"
 			? { kind: "priority", id: def.id }

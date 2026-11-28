@@ -12,13 +12,14 @@ import {
 
 import { customCommandId } from "../commands";
 import type MarkrPlugin from "../main";
-import { autoBandColor } from "../theme/autoBand";
+import { autoBandColor, type ThemeMode } from "../theme/autoBand";
 import { markerCssVars } from "../theme/cssVars";
 import { drawPriorityGlyph } from "../theme/priorityGlyph";
 import { openHotkeysFor, printHotkey } from "./internals";
 import {
 	MAX_TRIGGER_LENGTH,
 	makeTrigger,
+	type ColorPair,
 	type MarkerColor,
 	type MarkerDef,
 	type PluginSettings,
@@ -27,15 +28,23 @@ import {
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
+/**
+ * A row's editable values. The colors belong to `mode`, the mode Obsidian is in
+ * while settings render: in light mode the marker's light colors, in dark mode
+ * only its dark picks. `inherited` holds what an unset dark slot falls back to
+ * (the light colors); it is empty in light mode.
+ */
 interface CustomMarkerDraft {
 	trigger: string;
 	label: string;
 	icon: string;
-	/** Undefined means automatic. */
+	mode: ThemeMode;
+	/** Undefined means inherited, else automatic. */
 	bg?: string;
-	/** Undefined means the theme's text color. */
+	/** Undefined means inherited, else the theme's text color. */
 	fg?: string;
 	badgeBg?: string;
+	inherited: { bg?: string; fg?: string; badgeBg?: string };
 }
 
 interface CreatorRefs {
@@ -49,8 +58,18 @@ const DEFAULT_DRAFT: CustomMarkerDraft = {
 	trigger: "",
 	label: "",
 	icon: "",
+	mode: "light",
 	// No fg: a new marker's icon follows the theme's text color until one is picked.
+	inherited: {},
 };
+
+/**
+ * The mode whose colors settings edit: the one Obsidian is in. Every window
+ * carries the same theme class, so any focused one gives the answer.
+ */
+export function editMode(): ThemeMode {
+	return activeDocument.body.hasClass("theme-dark") ? "dark" : "light";
+}
 
 const PRIORITY_ORDER: Record<
 	Extract<MarkerDef, { kind: "priority" }>["id"],
@@ -70,6 +89,19 @@ function themeTextColor(): string | null {
 	ctx.fillRect(0, 0, 1, 1);
 	const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
 	return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+/** A marker's light colors, the base every mode falls back to. */
+function lightPair(color: MarkerColor): ColorPair {
+	return color.kind === "single" ? color.value : color.light;
+}
+
+/** A color pair without bg/fg keys for unset colors, rather than undefined values. */
+function definedPair(bg: string | undefined, fg: string | undefined): ColorPair {
+	const pair: { bg?: string; fg?: string } = {};
+	if (bg !== undefined) pair.bg = bg;
+	if (fg !== undefined) pair.fg = fg;
+	return pair;
 }
 
 // ── Marker list helpers ────────────────────────────────────────────────────
@@ -225,7 +257,7 @@ export class MarkerEditor {
 		setting.settingEl.setCssProps(markerCssVars(marker.color));
 		setting.settingEl.addClass("mr-colorized");
 
-		const draft = this.draftFromPriority(marker);
+		const draft = this.draftFromPriority(marker, editMode());
 		const { row1 } = this.buildRowInputs(setting.controlEl, draft, {
 			disabled: true,
 			badgeEl: null,
@@ -257,7 +289,7 @@ export class MarkerEditor {
 		setting.descEl.empty();
 
 		const badgeEl = this.buildMarkerBadge(marker);
-		const draft = this.draftFromMarker(marker);
+		const draft = this.draftFromMarker(marker, editMode());
 
 		const { row1 } = this.buildRowInputs(setting.controlEl, draft, {
 			disabled: false,
@@ -311,6 +343,9 @@ export class MarkerEditor {
 		badgeEl.className = "mr-badge mr-badge--settings mr-settings-creator-badge";
 		badgeEl.setAttribute("aria-hidden", "true");
 
+		// A new marker's colors are its base for both modes, whichever mode it
+		// is created in; only existing markers get dark-only picks.
+		this.creatorDraft.mode = "light";
 		const { row1 } = this.buildRowInputs(setting.controlEl, this.creatorDraft, {
 			disabled: false,
 			badgeEl,
@@ -387,12 +422,25 @@ export class MarkerEditor {
 		let iconBtn!: HTMLButtonElement;
 		let resetBtn: HTMLButtonElement | null = null;
 
-		// setCssProps only adds keys, so a cleared badge color must be removed explicitly.
+		// The colors in use in the current mode: this mode's own picks, else the
+		// inherited ones. A single color is enough, since the preview only shows
+		// the current mode.
+		const shown = () => ({
+			bg: draft.bg ?? draft.inherited.bg,
+			fg: draft.fg ?? draft.inherited.fg,
+			badgeBg: draft.badgeBg ?? draft.inherited.badgeBg,
+		});
+
+		// Both badge slots get the shown color, overriding a saved dark one the
+		// badge was built with. setCssProps only adds keys, so a cleared badge
+		// color must be removed explicitly.
 		const applyColorVars = (el: HTMLElement) => {
-			el.setCssProps(
-				markerCssVars({ kind: "single", value: { bg: draft.bg, fg: draft.fg } }, draft.badgeBg),
-			);
-			if (draft.badgeBg === undefined) el.style.removeProperty("--mr-badge-bg");
+			const { bg, fg, badgeBg } = shown();
+			el.setCssProps(markerCssVars({ kind: "single", value: { bg, fg } }, badgeBg, badgeBg));
+			if (badgeBg === undefined) {
+				el.style.removeProperty("--mr-badge-bg-light");
+				el.style.removeProperty("--mr-badge-bg-dark");
+			}
 		};
 
 		const updatePreview = () => {
@@ -430,10 +478,13 @@ export class MarkerEditor {
 				opts.rowEl.addClass("mr-colorized");
 			}
 
-			resetBtn?.toggleClass(
-				"mr-settings-color-reset--hidden",
-				draft.bg === undefined && draft.badgeBg === undefined,
-			);
+			// Light mode resets band and badge; dark mode drops every dark pick,
+			// the icon color included, so the marker uses its light colors again.
+			const resettable =
+				draft.bg !== undefined ||
+				draft.badgeBg !== undefined ||
+				(draft.mode === "dark" && draft.fg !== undefined);
+			resetBtn?.toggleClass("mr-settings-color-reset--hidden", !resettable);
 		};
 
 		// ── Row 1: badge (if provided) + trigger + label ──────────────────────
@@ -503,6 +554,11 @@ export class MarkerEditor {
 		// the icon color), an empty badge has no background. One reset button
 		// after the swatches empties both.
 
+		// In dark mode a slot without its own color shows the light one. The
+		// swatch shows that color as is, and the tooltip says where it comes from.
+		const swatchTooltip = (tooltip: string, own: string | undefined, inherited: string | undefined) =>
+			own === undefined && inherited !== undefined ? `${tooltip}, from Light Mode` : tooltip;
+
 		const createSwatch = (tooltip: string) => {
 			const wrap = row2.createDiv({
 				cls: "mr-settings-color-wrap",
@@ -527,10 +583,13 @@ export class MarkerEditor {
 			emptyClass: string;
 			/** Picker start value while empty. */
 			emptyValue: () => string;
+			/** This mode's own color and the inherited one, for the tooltip. */
+			sources: () => [string | undefined, string | undefined];
 		}) => {
 			const { wrap, input } = createSwatch(cfg.tooltip);
 			const sync = () => {
 				const value = cfg.get();
+				wrap.setAttribute("aria-label", swatchTooltip(cfg.tooltip, ...cfg.sources()));
 				wrap.toggleClass(cfg.emptyClass, value === undefined);
 				input.value = value ?? cfg.emptyValue();
 				// The automatic band previews its computed color as an inner ring,
@@ -553,10 +612,18 @@ export class MarkerEditor {
 		};
 
 		const fgSwatch = createSwatch("Marker color");
-		fgSwatch.input.value = draft.fg ?? themeTextColor() ?? "#000000";
+		const syncFg = () => {
+			fgSwatch.input.value = shown().fg ?? themeTextColor() ?? "#000000";
+			fgSwatch.wrap.setAttribute(
+				"aria-label",
+				swatchTooltip("Marker color", draft.fg, draft.inherited.fg),
+			);
+		};
+		syncFg();
 		if (!opts.disabled) {
 			fgSwatch.input.addEventListener("input", () => {
 				draft.fg = fgSwatch.input.value;
+				syncFg();
 				// An automatic band follows the icon color.
 				band.sync();
 				updatePreview();
@@ -566,18 +633,21 @@ export class MarkerEditor {
 
 		const band = optionalSwatch({
 			tooltip: "Background color",
-			get: () => draft.bg,
+			get: () => shown().bg,
 			set: (value) => { draft.bg = value; },
 			emptyClass: "mr-settings-color-wrap--auto",
-			emptyValue: () => autoBandColor(draft.fg, "light"),
+			// The mode on screen, which for the creator row can differ from draft.mode.
+			emptyValue: () => autoBandColor(shown().fg, editMode()),
+			sources: () => [draft.bg, draft.inherited.bg],
 		});
 
 		const badge = optionalSwatch({
 			tooltip: "Badge color",
-			get: () => draft.badgeBg,
+			get: () => shown().badgeBg,
 			set: (value) => { draft.badgeBg = value; },
 			emptyClass: "mr-settings-color-wrap--unset",
 			emptyValue: () => "#ffffff",
+			sources: () => [draft.badgeBg, draft.inherited.badgeBg],
 		});
 
 		if (!opts.disabled) {
@@ -586,7 +656,8 @@ export class MarkerEditor {
 				cls: "clickable-icon extra-setting-button mr-settings-color-reset",
 				attr: {
 					type: "button",
-					"aria-label": "Reset background and badge color",
+					"aria-label":
+						draft.mode === "dark" ? "Reset dark mode colors" : "Reset background and badge",
 					"data-tooltip-position": "top",
 				},
 			});
@@ -594,6 +665,8 @@ export class MarkerEditor {
 			resetBtn.addEventListener("click", () => {
 				draft.bg = undefined;
 				draft.badgeBg = undefined;
+				if (draft.mode === "dark") draft.fg = undefined;
+				syncFg();
 				band.sync();
 				badge.sync();
 				updatePreview();
@@ -626,7 +699,7 @@ export class MarkerEditor {
 		const badge = createSpan();
 		badge.className = `mr-badge mr-badge--settings mr-colorized mr-badge-${marker.id}`;
 		const badgeBg = marker.badgeBg ?? (marker.kind === "priority" ? "var(--mr-marker-bg)" : undefined);
-		badge.setCssProps(markerCssVars(marker.color, badgeBg));
+		badge.setCssProps(markerCssVars(marker.color, badgeBg, marker.badgeBgDark));
 		badge.setAttribute("aria-hidden", "true");
 		if (marker.kind === "priority") {
 			badge.addClass("mr-badge-drawn");
@@ -685,7 +758,7 @@ export class MarkerEditor {
 			(m) => m.id === markerId,
 		);
 		if (!marker) return;
-		if (this.isDraftEqual(draft, this.draftFromMarker(marker))) return;
+		if (this.isDraftEqual(draft, this.draftFromMarker(marker, draft.mode))) return;
 
 		const parsed = this.parseDraft(draft);
 		if (!parsed) return;
@@ -705,7 +778,7 @@ export class MarkerEditor {
 							label: parsed.label,
 							icon: parsed.icon,
 							color: this.colorFromDraft(draft, marker.color),
-							badgeBg: draft.badgeBg,
+							...this.badgeFromDraft(draft),
 						}
 					: e,
 			),
@@ -730,7 +803,7 @@ export class MarkerEditor {
 			label: parsed.label,
 			color: this.colorFromDraft(this.creatorDraft),
 			icon: parsed.icon,
-			badgeBg: this.creatorDraft.badgeBg,
+			...this.badgeFromDraft(this.creatorDraft),
 		};
 
 		await this.plugin.updateSettings((settings: PluginSettings) => ({
@@ -771,46 +844,73 @@ export class MarkerEditor {
 
 	private draftFromMarker(
 		marker: Extract<MarkerDef, { kind: "custom" }>,
+		mode: ThemeMode,
 	): CustomMarkerDraft {
-		const colors =
-			marker.color.kind === "single" ? marker.color.value : marker.color.light;
-		return {
+		const light = lightPair(marker.color);
+		const base = {
 			trigger: marker.trigger,
 			label: marker.label,
 			icon: marker.icon ?? "",
-			bg: colors.bg,
-			fg: colors.fg,
-			badgeBg: marker.badgeBg,
+			mode,
+		};
+		if (mode === "light") {
+			return { ...base, bg: light.bg, fg: light.fg, badgeBg: marker.badgeBg, inherited: {} };
+		}
+		const dark = marker.color.kind === "split" ? marker.color.dark : {};
+		return {
+			...base,
+			bg: dark.bg,
+			fg: dark.fg,
+			badgeBg: marker.badgeBgDark,
+			inherited: { bg: light.bg, fg: light.fg, badgeBg: marker.badgeBg },
 		};
 	}
 
+	/** Display only (priority rows are read-only): the colors in use in `mode`. */
 	private draftFromPriority(
 		marker: Extract<MarkerDef, { kind: "priority" }>,
+		mode: ThemeMode,
 	): CustomMarkerDraft {
+		const light = lightPair(marker.color);
 		const colors =
-			marker.color.kind === "single" ? marker.color.value : marker.color.light;
+			mode === "dark" && marker.color.kind === "split"
+				? { bg: marker.color.dark.bg ?? light.bg, fg: marker.color.dark.fg ?? light.fg }
+				: light;
 		return {
 			trigger: marker.trigger,
 			label: marker.label,
 			icon: "",
+			mode,
 			bg: colors.bg,
 			fg: colors.fg,
-			badgeBg: marker.badgeBg ?? colors.bg,
+			badgeBg: (mode === "dark" ? marker.badgeBgDark : undefined) ?? marker.badgeBg ?? colors.bg,
+			inherited: {},
 		};
 	}
 
+	/**
+	 * The marker color after an edit in `draft.mode`. The other mode's colors are
+	 * kept from `original`. Dark picks are stored as a split color; once none are
+	 * left the color goes back to single, so markers never edited in dark mode
+	 * keep their original shape.
+	 */
 	private colorFromDraft(
 		draft: CustomMarkerDraft,
 		original?: MarkerColor,
 	): MarkerColor {
-		// Omit unset colors rather than storing bg/fg: undefined.
-		const pair: { bg?: string; fg?: string } = {};
-		if (draft.bg !== undefined) pair.bg = draft.bg;
-		if (draft.fg !== undefined) pair.fg = draft.fg;
-		if (original?.kind === "split") {
-			return { kind: "split", light: pair, dark: original.dark };
+		const edited = definedPair(draft.bg, draft.fg);
+		const light = draft.mode === "light" ? edited : original ? lightPair(original) : {};
+		const dark =
+			draft.mode === "dark" ? edited : original?.kind === "split" ? original.dark : {};
+		if (dark.bg === undefined && dark.fg === undefined) {
+			return { kind: "single", value: light };
 		}
-		return { kind: "single", value: pair };
+		return { kind: "split", light, dark };
+	}
+
+	/** The badge field `draft.mode` edits. The other mode's is left as saved. */
+	private badgeFromDraft(draft: CustomMarkerDraft): { badgeBg?: string } | { badgeBgDark?: string } {
+		return draft.mode === "dark" ? { badgeBgDark: draft.badgeBg } : { badgeBg: draft.badgeBg };
 	}
 
 	private isDraftEqual(a: CustomMarkerDraft, b: CustomMarkerDraft): boolean {

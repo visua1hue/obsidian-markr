@@ -35,11 +35,14 @@
 body.theme-light[data-markr] .mr-colorized {
 	--mr-marker-bg: var(--mr-marker-bg-light);
 	--mr-marker-fg: var(--mr-marker-fg-light);
+	--mr-badge-bg: var(--mr-badge-bg-light);
 }
 
+/* A badge without its own dark color keeps the light one. */
 body.theme-dark[data-markr] .mr-colorized {
 	--mr-marker-bg: var(--mr-marker-bg-dark);
 	--mr-marker-fg: var(--mr-marker-fg-dark);
+	--mr-badge-bg: var(--mr-badge-bg-dark, var(--mr-badge-bg-light));
 }
 
 /* Shared marker band. CSS variables (--mr-marker-bg / --mr-marker-fg) are
@@ -577,6 +580,21 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 			transform: translateY(-10px);
 		}
 	}
+}
+
+/* Muted "Light Mode" / "Dark Mode" beside the "Personalize Markers" heading:
+   rows edit the colors of the mode Obsidian is in. CSS rather than DOM, so it
+   switches with the theme by itself and shows even when the group is empty. */
+body[data-markr] .mr-markers-group > .setting-item-heading .setting-item-name::after {
+	content: "Light Mode" / " Light Mode";
+	margin-inline-start: 0.75em;
+	color: var(--text-faint);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-normal);
+}
+
+body.theme-dark[data-markr] .mr-markers-group > .setting-item-heading .setting-item-name::after {
+	content: "Dark Mode" / " Dark Mode";
 }
 
 /* ── Row containers ──────────────────────────────────────────────────────── */

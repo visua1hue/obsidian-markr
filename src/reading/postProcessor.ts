@@ -161,7 +161,7 @@ function buildBadge(match: MatchResult, settings: PluginSettings): HTMLElement {
 	const badgeBg =
 		match.def.badgeBg ??
 		(match.def.kind === "priority" ? "var(--mr-marker-bg)" : undefined);
-	badge.setCssProps(markerCssVars(match.def.color, badgeBg));
+	badge.setCssProps(markerCssVars(match.def.color, badgeBg, match.def.badgeBgDark));
 
 	if (match.def.kind === "priority") {
 		badge.classList.add("mr-badge-drawn");

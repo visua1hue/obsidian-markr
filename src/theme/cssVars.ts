@@ -15,7 +15,15 @@ function resolveColor(color: MarkerColor): {
 } {
 	if (color.kind === "single")
 		return { light: color.value, dark: color.value };
-	return { light: color.light, dark: color.dark };
+	// Each dark slot falls back to its light one, so a marker only stores the
+	// dark colors the user picked.
+	return {
+		light: color.light,
+		dark: {
+			bg: color.dark.bg ?? color.light.bg,
+			fg: color.dark.fg ?? color.light.fg,
+		},
+	};
 }
 
 /** An icon color left unset follows the theme's text color in both modes. */
@@ -27,7 +35,16 @@ function autoBand(fg: string | undefined, mode: ThemeMode): string {
 	return `var(--mr-auto-tint, ${autoBandColor(fg, mode)})`;
 }
 
-export function markerCssVars(color: MarkerColor, badgeBg?: string): MarkerCssVars {
+/**
+ * Inline CSS variables for a marker. The badge background is written per mode
+ * (--mr-badge-bg-light / -dark); styles.css picks the active one into
+ * --mr-badge-bg, with dark falling back to light.
+ */
+export function markerCssVars(
+	color: MarkerColor,
+	badgeBg?: string,
+	badgeBgDark?: string,
+): MarkerCssVars {
 	const c = resolveColor(color);
 	const vars: MarkerCssVars = {
 		"--mr-marker-bg-light": c.light.bg ?? autoBand(c.light.fg, "light"),
@@ -35,19 +52,17 @@ export function markerCssVars(color: MarkerColor, badgeBg?: string): MarkerCssVa
 		"--mr-marker-bg-dark": c.dark.bg ?? autoBand(c.dark.fg, "dark"),
 		"--mr-marker-fg-dark": c.dark.fg ?? THEME_TEXT,
 	};
-	if (badgeBg !== undefined) vars["--mr-badge-bg"] = badgeBg;
+	if (badgeBg !== undefined) vars["--mr-badge-bg-light"] = badgeBg;
+	if (badgeBgDark !== undefined) vars["--mr-badge-bg-dark"] = badgeBgDark;
 	return vars;
 }
 
-export function markerStyleAttr(color: MarkerColor, badgeBg?: string): string {
-	const vars = markerCssVars(color, badgeBg);
-	let style =
-		`--mr-marker-bg-light: ${vars["--mr-marker-bg-light"]}; ` +
-		`--mr-marker-fg-light: ${vars["--mr-marker-fg-light"]}; ` +
-		`--mr-marker-bg-dark: ${vars["--mr-marker-bg-dark"]}; ` +
-		`--mr-marker-fg-dark: ${vars["--mr-marker-fg-dark"]};`;
-	if (vars["--mr-badge-bg"] !== undefined) {
-		style += ` --mr-badge-bg: ${vars["--mr-badge-bg"]};`;
-	}
-	return style;
+export function markerStyleAttr(
+	color: MarkerColor,
+	badgeBg?: string,
+	badgeBgDark?: string,
+): string {
+	return Object.entries(markerCssVars(color, badgeBg, badgeBgDark))
+		.map(([key, value]) => `${key}: ${value};`)
+		.join(" ");
 }
