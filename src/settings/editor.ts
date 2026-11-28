@@ -12,6 +12,7 @@ import {
 
 import { customCommandId } from "../commands";
 import type MarkrPlugin from "../main";
+import { autoBandColor } from "../theme/autoBand";
 import { markerCssVars } from "../theme/cssVars";
 import { drawPriorityGlyph } from "../theme/priorityGlyph";
 import { openHotkeysFor, printHotkey } from "./internals";
@@ -30,8 +31,10 @@ interface CustomMarkerDraft {
 	trigger: string;
 	label: string;
 	icon: string;
-	bg: string;
-	fg: string;
+	/** Undefined means automatic. */
+	bg?: string;
+	/** Undefined means the theme's text color. */
+	fg?: string;
 	badgeBg?: string;
 }
 
@@ -46,14 +49,28 @@ const DEFAULT_DRAFT: CustomMarkerDraft = {
 	trigger: "",
 	label: "",
 	icon: "",
-	bg: "#E5E7EB",
-	fg: "#374151",
+	// No fg: a new marker's icon follows the theme's text color until one is picked.
 };
 
 const PRIORITY_ORDER: Record<
 	Extract<MarkerDef, { kind: "priority" }>["id"],
 	number
 > = { p1: 1, p2: 2, p3: 3 };
+
+/**
+ * The theme's --text-normal as hex, shown in the icon color swatch while the
+ * icon follows the theme. The color picker needs hex, so the variable is drawn
+ * to a 1px canvas and read back; that also converts oklch and other formats.
+ * Null if the canvas is unavailable.
+ */
+function themeTextColor(): string | null {
+	const ctx = createEl("canvas", { attr: { width: 1, height: 1 } }).getContext("2d");
+	if (!ctx) return null;
+	ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--text-normal").trim() || "#000";
+	ctx.fillRect(0, 0, 1, 1);
+	const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+	return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
 
 // ── Marker list helpers ────────────────────────────────────────────────────
 
@@ -366,8 +383,9 @@ export class MarkerEditor {
 		const row1 = container.createDiv({ cls: "mr-settings-row1" });
 		const row2 = container.createDiv({ cls: "mr-settings-row2" });
 
-		// Forward-declared so updatePreview closure can reference it.
+		// Forward-declared so updatePreview closure can reference them.
 		let iconBtn!: HTMLButtonElement;
+		let resetBtn: HTMLButtonElement | null = null;
 
 		// setCssProps only adds keys, so a cleared badge color must be removed explicitly.
 		const applyColorVars = (el: HTMLElement) => {
@@ -406,11 +424,16 @@ export class MarkerEditor {
 				}
 			}
 
-			// Row background tint — draft.bg/fg are never empty, so always colorized.
+			// Row background tint. An empty draft.bg resolves to the automatic band.
 			if (opts.rowEl) {
 				applyColorVars(opts.rowEl);
 				opts.rowEl.addClass("mr-colorized");
 			}
+
+			resetBtn?.toggleClass(
+				"mr-settings-color-reset--hidden",
+				draft.bg === undefined && draft.badgeBg === undefined,
+			);
 		};
 
 		// ── Row 1: badge (if provided) + trigger + label ──────────────────────
@@ -475,12 +498,12 @@ export class MarkerEditor {
 		}
 		this.updateIconButton(iconBtn, draft.icon);
 
-		let badgeBgInput!: HTMLInputElement;
+		// ── Color swatches: icon color, band, badge ──────────────────────────
+		// Band and badge are optional. An empty band is automatic (a pastel of
+		// the icon color), an empty badge has no background. One reset button
+		// after the swatches empties both.
 
-		for (const { key, tooltip } of [
-			{ key: "bg" as const, tooltip: "Background color" },
-			{ key: "fg" as const, tooltip: "Marker color" },
-		]) {
+		const createSwatch = (tooltip: string) => {
 			const wrap = row2.createDiv({
 				cls: "mr-settings-color-wrap",
 				attr: { "aria-label": tooltip, "data-tooltip-position": "top" },
@@ -489,61 +512,93 @@ export class MarkerEditor {
 				cls: "mr-settings-input--color",
 				attr: { type: "color" },
 			});
-			input.value = draft[key];
 			if (opts.disabled) {
 				input.disabled = true;
 				wrap.addClass("is-disabled");
-			} else {
+			}
+			return { wrap, input };
+		};
+
+		const optionalSwatch = (cfg: {
+			tooltip: string;
+			get: () => string | undefined;
+			set: (value: string) => void;
+			/** Swatch class for the empty state. */
+			emptyClass: string;
+			/** Picker start value while empty. */
+			emptyValue: () => string;
+		}) => {
+			const { wrap, input } = createSwatch(cfg.tooltip);
+			const sync = () => {
+				const value = cfg.get();
+				wrap.toggleClass(cfg.emptyClass, value === undefined);
+				input.value = value ?? cfg.emptyValue();
+				// The automatic band previews its computed color as an inner ring,
+				// or the grey fallback while "Automatic background tint" is off.
+				wrap.setCssProps({
+					"--mr-swatch-preview":
+						value === undefined ? `var(--mr-auto-tint, ${input.value})` : input.value,
+				});
+			};
+			sync();
+			if (!opts.disabled) {
 				input.addEventListener("input", () => {
-					draft[key] = input.value;
+					cfg.set(input.value);
+					sync();
 					updatePreview();
 				});
 				input.addEventListener("blur", opts.onBlur);
 			}
-		}
+			return { input, sync };
+		};
 
-		// Slot holds the swatch and its clear chip; the swatch clips its own
-		// overflow, so the chip can't live inside it.
-		const badgeSlot = row2.createDiv({ cls: "mr-settings-color-slot" });
-		const badgeBgWrap = badgeSlot.createDiv({
-			cls: "mr-settings-color-wrap",
-			attr: { "aria-label": "Badge color", "data-tooltip-position": "top" },
-		});
-		badgeBgInput = badgeBgWrap.createEl("input", {
-			cls: "mr-settings-input--color",
-			attr: { type: "color" },
-		});
-		if (draft.badgeBg !== undefined) {
-			badgeBgInput.value = draft.badgeBg;
-		} else {
-			badgeBgInput.value = "#ffffff";
-			badgeBgWrap.addClass("mr-settings-color-wrap--unset");
-		}
-		if (opts.disabled) {
-			badgeBgInput.disabled = true;
-			badgeBgWrap.addClass("is-disabled");
-		} else {
-			badgeBgInput.addEventListener("input", () => {
-				draft.badgeBg = badgeBgInput.value;
-				badgeBgWrap.removeClass("mr-settings-color-wrap--unset");
+		const fgSwatch = createSwatch("Marker color");
+		fgSwatch.input.value = draft.fg ?? themeTextColor() ?? "#000000";
+		if (!opts.disabled) {
+			fgSwatch.input.addEventListener("input", () => {
+				draft.fg = fgSwatch.input.value;
+				// An automatic band follows the icon color.
+				band.sync();
 				updatePreview();
 			});
-			badgeBgInput.addEventListener("blur", opts.onBlur);
+			fgSwatch.input.addEventListener("blur", opts.onBlur);
+		}
 
-			// Hidden by CSS while the swatch is unset. Mobile shows it as an inline
-			// button; an "x" there would read as the row's delete button.
-			const clearBtn = badgeSlot.createEl("button", {
-				cls: "mr-settings-color-clear",
-				attr: { type: "button", "aria-label": "Clear badge color" },
+		const band = optionalSwatch({
+			tooltip: "Background color",
+			get: () => draft.bg,
+			set: (value) => { draft.bg = value; },
+			emptyClass: "mr-settings-color-wrap--auto",
+			emptyValue: () => autoBandColor(draft.fg, "light"),
+		});
+
+		const badge = optionalSwatch({
+			tooltip: "Badge color",
+			get: () => draft.badgeBg,
+			set: (value) => { draft.badgeBg = value; },
+			emptyClass: "mr-settings-color-wrap--unset",
+			emptyValue: () => "#ffffff",
+		});
+
+		if (!opts.disabled) {
+			// Hidden by updatePreview while both colors are already empty.
+			resetBtn = row2.createEl("button", {
+				cls: "clickable-icon extra-setting-button mr-settings-color-reset",
+				attr: {
+					type: "button",
+					"aria-label": "Reset background and badge color",
+					"data-tooltip-position": "top",
+				},
 			});
-			setIcon(clearBtn, Platform.isMobile ? "rotate-ccw" : "x");
-			clearBtn.addEventListener("click", () => {
+			setIcon(resetBtn, "rotate-ccw");
+			resetBtn.addEventListener("click", () => {
+				draft.bg = undefined;
 				draft.badgeBg = undefined;
-				badgeBgInput.value = "#ffffff";
-				badgeBgWrap.addClass("mr-settings-color-wrap--unset");
+				band.sync();
+				badge.sync();
 				updatePreview();
-				// The chip hides once unset; keep keyboard focus on the swatch.
-				badgeBgInput.focus();
+				// The button hides once both are empty; keep keyboard focus in the row.
+				band.input.focus();
 				opts.onBlur();
 			});
 		}
@@ -748,14 +803,14 @@ export class MarkerEditor {
 		draft: CustomMarkerDraft,
 		original?: MarkerColor,
 	): MarkerColor {
+		// Omit unset colors rather than storing bg/fg: undefined.
+		const pair: { bg?: string; fg?: string } = {};
+		if (draft.bg !== undefined) pair.bg = draft.bg;
+		if (draft.fg !== undefined) pair.fg = draft.fg;
 		if (original?.kind === "split") {
-			return {
-				kind: "split",
-				light: { bg: draft.bg, fg: draft.fg },
-				dark: original.dark,
-			};
+			return { kind: "split", light: pair, dark: original.dark };
 		}
-		return { kind: "single", value: { bg: draft.bg, fg: draft.fg } };
+		return { kind: "single", value: pair };
 	}
 
 	private isDraftEqual(a: CustomMarkerDraft, b: CustomMarkerDraft): boolean {

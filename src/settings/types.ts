@@ -14,8 +14,10 @@ export function makeTrigger(s: string): Trigger {
 }
 
 export interface ColorPair {
-	readonly bg: string;
-	readonly fg: string;
+	/** Band color. Absent means automatic: a pastel of `fg` (theme/autoBand.ts). */
+	readonly bg?: string;
+	/** Icon color. Absent means the theme's text color (--text-normal), live. */
+	readonly fg?: string;
 }
 
 export type MarkerColor =
@@ -51,6 +53,8 @@ export interface PluginSettings {
 	readonly behavior: {
 		readonly hideMarkerWhenCursorAway: boolean;
 		readonly showTooltips: boolean;
+		/** Markers without a band color get a pastel of their icon color; off, neutral grey. */
+		readonly autoBandTint: boolean;
 	};
 }
 
@@ -98,5 +102,6 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 	behavior: {
 		hideMarkerWhenCursorAway: true,
 		showTooltips: false,
+		autoBandTint: true,
 	},
 };

@@ -578,7 +578,7 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 .mr-settings-row1 > .mr-settings-input--label   { order: 3; }
 .mr-settings-row2 > .mr-settings-icon-btn       { order: 4; }
 .mr-settings-row2 > .mr-settings-color-wrap,
-.mr-settings-row2 > .mr-settings-color-slot     { order: 5; }
+.mr-settings-row2 > .mr-settings-color-reset    { order: 5; }
 .mr-settings-row1 > .mr-settings-lock-icon,
 .mr-settings-row1 > .extra-setting-button       { order: 6; }
 
@@ -599,6 +599,9 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 }
 
 /* ── Color circles ───────────────────────────────────────────────────────── */
+/* Order: icon color, band, badge. An automatic band is empty with an inner
+   ring in its computed color, a preview rather than a picked color; an unset
+   badge is empty with a faint inner ring. */
 
 .mr-settings-icon-btn + .mr-settings-color-wrap {
 	margin-left: var(--mr-settings-group-gap);
@@ -618,17 +621,51 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 	transition: outline-color var(--mr-dur-fast) var(--mr-ease-standard);
 }
 
+/* Empty states keep a disc in the note background, so the circle's edge reads
+   at the same size as a filled swatch. Without it the eye takes the outer ring
+   as the edge and the swatch looks bigger. */
+.mr-settings-color-wrap--auto,
+.mr-settings-color-wrap--unset {
+	background: var(--background-primary);
+}
+
+.mr-settings-color-wrap--auto input.mr-settings-input--color,
+.mr-settings-color-wrap--unset input.mr-settings-input--color {
+	opacity: 0;
+}
+
+/* "Automatic background tint" off (main.ts): bands without their own color
+   fall back to a neutral grey instead of a shade of the icon color. The values
+   are the automatic pastel (theme/autoBand.ts) at zero chroma, so grey bands
+   are as soft as tinted ones. cssVars.ts and the swatch preview read
+   --mr-auto-tint. */
+body.mr-auto-tint-off.theme-light {
+	--mr-auto-tint: #d7d7d7;
+}
+
+body.mr-auto-tint-off.theme-dark {
+	--mr-auto-tint: #636363;
+}
+
+/* --mr-swatch-preview is set by editor.ts to the computed band color. */
+.mr-settings-color-wrap--auto::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 2.5px var(--mr-swatch-preview);
+	pointer-events: none;
+	z-index: 1;
+}
+
+/* Unset badge: an empty disc with a 1.5px inner ring in the border color, so
+   its edge reads at the same size as a filled swatch. */
 .mr-settings-color-wrap--unset::after {
 	content: "";
 	position: absolute;
 	inset: 0;
-	background: repeating-linear-gradient(
-		-45deg,
-		var(--background-modifier-border) 0px,
-		var(--background-modifier-border) 1.5px,
-		transparent 1.5px,
-		transparent 6px
-	);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1.5px var(--background-modifier-border);
 	pointer-events: none;
 	z-index: 1;
 }
@@ -637,129 +674,73 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 	outline-color: var(--background-modifier-border-hover);
 }
 
+/* Unset badge: the inner ring is its edge, so the outer ring stays dimmed to
+   30%, also on hover. Hover darkens the inner ring instead, so every swatch
+   darkens exactly one ring. */
+.mr-settings-color-wrap.mr-settings-color-wrap--unset,
+.mr-settings-color-wrap.mr-settings-color-wrap--unset:hover {
+	outline-color: color-mix(in srgb, var(--background-modifier-border) 30%, transparent);
+}
+
+.mr-settings-color-wrap--unset:hover:not(.is-disabled)::after {
+	box-shadow: inset 0 0 0 1.5px var(--background-modifier-border-hover);
+}
+
 .mr-settings-color-wrap.is-disabled {
 	cursor: not-allowed;
 	pointer-events: none;
 	outline-color: color-mix(in srgb, var(--background-modifier-border) 50%, transparent);
 }
 
-/* ── Clear chip ──────────────────────────────────────────────────────────── */
-/* Desktop: a small chip on the swatch's top-right edge, shown on row hover or
-   focus. Mobile: an inline button after the swatch (see below). Hidden while
-   the swatch is unset. */
+/* ── Reset button ────────────────────────────────────────────────────────── */
+/* After the swatches: sets the band back to automatic and clears the badge.
+   Same look and hover as the row's other icon buttons (.extra-setting-button),
+   but stays beside the swatches instead of taking the auto margin. Hidden
+   while both colors are already empty. */
 
-.mr-settings-color-slot {
-	position: relative;
-	display: flex;
-	align-items: center;
-	flex-shrink: 0;
+body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-color-reset {
+	margin-left: var(--mr-settings-group-gap);
+	transition-property: color, opacity, transform, display;
+	transition-duration: var(--mr-dur-fast);
+	transition-timing-function: var(--mr-ease-out);
+	/* Keeps the button in place while it fades out after a reset. */
+	transition-behavior: allow-discrete;
 }
 
-button.mr-settings-color-clear {
-	position: absolute;
-	top: -0.4rem;
-	right: -0.4rem;
-	z-index: 2;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 0.85rem;
-	height: 0.85rem;
-	padding: 0;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 50%;
-	background: var(--background-primary);
-	box-shadow: none;
-	color: var(--text-muted);
-	cursor: pointer;
-	opacity: 0;
-	pointer-events: none;
-	/* allow-discrete keeps the chip in place while it fades out after a clear. */
-	transition:
-		opacity var(--mr-dur-fast) var(--mr-ease-out),
-		transform var(--mr-dur-fast) var(--mr-ease-out),
-		display var(--mr-dur-fast) allow-discrete;
+/* Phone only: there rotate-ccw sits right under the row's ✕ and reads larger,
+   since it fills about 3/4 of its grid and the ✕ only half. 80% of the icon
+   size evens them out. Desktop keeps the standard size, like the gear. */
+body.is-phone[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-color-reset svg {
+	width: calc(var(--icon-size) * 0.8);
+	height: calc(var(--icon-size) * 0.8);
 }
 
-/* Enlarges the hit area without growing the chip. */
-button.mr-settings-color-clear::before {
-	content: "";
-	position: absolute;
-	inset: -0.35rem;
-}
-
-button.mr-settings-color-clear:hover {
-	color: var(--text-normal);
-	border-color: var(--background-modifier-border-hover);
-}
-
-.mr-settings-color-clear svg,
-.mr-settings-color-clear .svg-icon {
-	width: 0.6rem;
-	height: 0.6rem;
-	stroke-width: 3px;
-}
-
-.mr-settings-marker-row:is(:hover, :focus-within) .mr-settings-color-clear,
-.is-mobile .mr-settings-color-clear {
-	opacity: 1;
-	pointer-events: auto;
-}
-
-/* No hover on touch, and a 12px chip is too small to tap. The selector
-   outranks Obsidian's phone rules, which pad every settings button by 10px
-   and stretch it to 100% width. Size, border, and icon match the icon button. */
-.is-mobile .modal .setting-item-control .mr-settings-color-slot button.mr-settings-color-clear {
-	position: static;
-	width: 26px;
-	height: 26px;
-	margin: 0 0 0 0.4rem;
-	padding: 0;
-	border-radius: 10px;
-	background: transparent;
-}
-
-.is-mobile button.mr-settings-color-clear::before {
-	display: none;
-}
-
-.is-mobile .mr-settings-color-clear svg,
-.is-mobile .mr-settings-color-clear .svg-icon {
-	width: 0.9rem;
-	height: 0.9rem;
-	stroke-width: 2px;
-}
-
-/* Outranks the visible rule above so a clear fades the chip out on a
-   hovered row too. Exit runs at 3/4 of the enter. */
-.mr-settings-color-slot .mr-settings-color-wrap--unset + button.mr-settings-color-clear {
+/* Exit runs at 3/4 of the enter. */
+body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-color-reset.mr-settings-color-reset--hidden {
 	display: none;
 	opacity: 0;
-	pointer-events: none;
 	transition-duration: calc(var(--mr-dur-fast) * 0.75);
 }
 
 /* Fades in when a color is picked (display: none → shown). */
 @starting-style {
-	.mr-settings-marker-row:is(:hover, :focus-within) .mr-settings-color-clear,
-	.is-mobile .mr-settings-color-clear {
+	body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-color-reset {
 		opacity: 0;
 	}
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.mr-settings-color-slot .mr-settings-color-wrap--unset + button.mr-settings-color-clear {
+	body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-color-reset.mr-settings-color-reset--hidden {
 		transform: scale(0.95);
 	}
 
 	@starting-style {
-		.mr-settings-marker-row:is(:hover, :focus-within) .mr-settings-color-clear,
-		.is-mobile .mr-settings-color-clear {
+		body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-color-reset {
 			transform: scale(0.95);
 		}
 	}
 
-	button.mr-settings-color-clear:active {
+	body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-color-reset:active {
 		transform: scale(0.95);
 	}
 }

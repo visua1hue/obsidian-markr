@@ -68,6 +68,8 @@ export class MarkrSettingTab extends PluginSettingTab {
 				return this.plugin.settings.behavior.hideMarkerWhenCursorAway;
 			case "behavior.showTooltips":
 				return this.plugin.settings.behavior.showTooltips;
+			case "behavior.autoBandTint":
+				return this.plugin.settings.behavior.autoBandTint;
 			case "performance.applyInReadingView":
 				return this.plugin.settings.performance.applyInReadingView;
 			default:
@@ -96,6 +98,12 @@ export class MarkrSettingTab extends PluginSettingTab {
 				await this.plugin.updateSettings((settings: PluginSettings) => ({
 					...settings,
 					behavior: { ...settings.behavior, showTooltips: value as boolean },
+				}));
+				return;
+			case "behavior.autoBandTint":
+				await this.plugin.updateSettings((settings: PluginSettings) => ({
+					...settings,
+					behavior: { ...settings.behavior, autoBandTint: value as boolean },
 				}));
 				return;
 			case "performance.applyInReadingView":
@@ -134,6 +142,11 @@ export class MarkrSettingTab extends PluginSettingTab {
 						name: "Show tooltips on markers",
 						desc: "Show the marker label when hovering a rendered marker badge.",
 						control: { type: "toggle", key: "behavior.showTooltips" },
+					},
+					{
+						name: "Automatic background tint",
+						desc: "Markers without their own background color get a soft shade of their icon color.",
+						control: { type: "toggle", key: "behavior.autoBandTint" },
 					},
 					{
 						name: "Apply in reading view",
