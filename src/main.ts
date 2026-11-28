@@ -35,12 +35,9 @@ export default class MarkrPlugin extends Plugin {
 
 		// styles.css gates on body[data-markr] -- every window needs it, not
 		// just the main one onload alone would reach.
-		this.markBody(document.body);
-		this.app.workspace.onLayoutReady(() => {
-			this.app.workspace.iterateAllLeaves((leaf) => {
-				this.markBody(leaf.view.containerEl.doc.body);
-			});
-		});
+		const mark = (body: HTMLElement) => this.markBody(body);
+		this.forEachBody(mark);
+		this.app.workspace.onLayoutReady(() => this.forEachBody(mark));
 		this.registerEvent(
 			this.app.workspace.on("window-open", (_, win) => {
 				this.markBody(win.document.body);
@@ -68,10 +65,15 @@ export default class MarkrPlugin extends Plugin {
 			delete body.dataset.markr;
 			body.removeClass("mr-auto-tint-off");
 		};
-		unmark(document.body);
-		this.app.workspace.iterateAllLeaves((leaf) => {
-			unmark(leaf.view.containerEl.doc.body);
-		});
+		this.forEachBody(unmark);
+	}
+
+	/** The main window's body, then the body of every window with a leaf. */
+	private forEachBody(fn: (body: HTMLElement) => void): void {
+		// The workspace root always lives in the main window. activeDocument
+		// would be a popout's while one has focus.
+		fn(this.app.workspace.containerEl.doc.body);
+		this.app.workspace.iterateAllLeaves((leaf) => fn(leaf.view.containerEl.doc.body));
 	}
 
 	/** Body-level flags styles.css reads: data-markr, and the auto tint switch. */
@@ -85,10 +87,7 @@ export default class MarkrPlugin extends Plugin {
 	): Promise<void> {
 		this.settings = updater(this.settings);
 		await this.saveData(this.settings);
-		this.markBody(document.body);
-		this.app.workspace.iterateAllLeaves((leaf) => {
-			this.markBody(leaf.view.containerEl.doc.body);
-		});
+		this.forEachBody((body) => this.markBody(body));
 		this.app.workspace.updateOptions();
 		syncCustomMarkerCommands(this, () => this.settings, this.customCommands);
 	}
