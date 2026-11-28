@@ -35,10 +35,12 @@ npm run build
 
 ## Linting
 
-- To use eslint install eslint from terminal: `npm install -g eslint`
-- To use eslint to analyze this project use this command: `eslint main.ts`
-- eslint will then create a report with suggestions for code improvement by file and line number.
-- If your source code is in a folder, such as `src`, you can use eslint with this command to analyze all files in that folder: `eslint ./src/`
+- `npm run lint`: lints the project with the repo's ESLint config (`eslint-plugin-obsidianmd` recommended rules).
+- `npm run lint:scanner`: lints `src/` with types from `tsconfig.scanner.json`, without `@types/node`, the way Obsidian's community plugin scanner types it. Locally `@types/node` loads newer JavaScript lib types, which hides `@typescript-eslint/no-unsafe-*` findings the scanner reports.
+- Run both before every PR. Both must be clean.
+- Use only JavaScript APIs that `lib` in `tsconfig.json` covers (currently `ES2018` and `ES2021.WeakRef`). For a newer API, add its lib entry instead of relying on `@types/node`.
+- The scanner has its own type environment and can still report findings neither script shows, such as `obsidianmd/prefer-create-el` on `el.doc.createElementNS(...)`. After a merge, check the main branch preview and fix what it reports.
+- Scanner configuration: https://github.com/obsidianmd/eslint-plugin/blob/master/docs/configuration.md#community-plugin-scanner-configuration
 
 ## File & folder conventions
 
