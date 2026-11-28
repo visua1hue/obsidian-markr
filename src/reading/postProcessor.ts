@@ -1,4 +1,4 @@
-import { setIcon } from "obsidian";
+import { drawIcon } from "../icons/vaultIcons";
 import type { PluginSettings } from "../settings/types";
 import { Matcher, type MatchResult } from "../editor/matcher";
 import { markerCssVars } from "../theme/cssVars";
@@ -167,8 +167,14 @@ function buildBadge(match: MatchResult, settings: PluginSettings): HTMLElement {
 		badge.classList.add("mr-badge-drawn");
 		badge.appendChild(drawPriorityGlyph(match.def.id));
 	} else if (match.def.icon) {
-		badge.classList.add("mr-badge-icon");
-		setIcon(badge, match.def.icon);
+		const { trigger } = match;
+		drawIcon(badge, match.def.icon, {
+			drawn: (el) => el.addClass("mr-badge-icon"),
+			missing: (el) => {
+				el.removeClass("mr-badge-icon");
+				el.setText(trigger);
+			},
+		});
 	} else {
 		badge.textContent = match.trigger;
 	}

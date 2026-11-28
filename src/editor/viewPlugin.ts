@@ -32,7 +32,7 @@ function buildMarkerDecorations(
 		def.kind === "priority"
 			? { kind: "priority", id: def.id }
 			: def.icon
-				? { kind: "icon", icon: def.icon }
+				? { kind: "icon", icon: def.icon, fallback: def.trigger }
 				: null;
 
 	return {
