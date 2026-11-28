@@ -82,7 +82,7 @@ const PRIORITY_ORDER: Record<
 function themeTextColor(): string | null {
 	const ctx = createEl("canvas", { attr: { width: 1, height: 1 } }).getContext("2d");
 	if (!ctx) return null;
-	ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--text-normal").trim() || "#000";
+	ctx.fillStyle = getComputedStyle(activeDocument.body).getPropertyValue("--text-normal").trim() || "#000";
 	ctx.fillRect(0, 0, 1, 1);
 	const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
 	return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
@@ -264,7 +264,7 @@ export class MarkerEditor {
 		// Badge goes to row1 directly (skip updatePreview to preserve split-color dark mode)
 		row1.prepend(this.buildMarkerBadge(marker));
 
-		const lockEl = row1.createEl("span", {
+		const lockEl = row1.createSpan({
 			cls: "mr-settings-lock-icon",
 			attr: { "aria-label": "Built-in marker", "data-tooltip-position": "top" },
 		});
