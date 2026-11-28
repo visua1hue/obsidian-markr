@@ -16,6 +16,8 @@ Every marker is fully configurable — pick the trigger, label, any built-in Luc
 
 - **Priority markers built in**: zero setup, toggle on/off anytime
 - **Any trigger**: a trigger of up to 32 characters on any list item becomes a colored badge with line tint. Add as many markers as you like.
+- **Automatic colors**: the line tint is a soft shade of the icon color, and new markers use your theme's text color until you pick one. Turn off **Automatic background tint** for a neutral grey instead.
+- **Light and dark colors**: settings edit the colors of the mode Obsidian is in. Colors you pick in dark mode only apply there. Until you pick some, dark mode uses your light colors.
 - **Command palette**: apply, remove, and cycle markers without touching the trigger text, or open the settings
 - **Hotkeys**: assign a shortcut to any custom marker from its settings row
 - **Theme-safe**: no hardcoded colors, works with any theme
