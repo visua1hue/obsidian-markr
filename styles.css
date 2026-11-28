@@ -577,7 +577,8 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 .mr-settings-row1 > .mr-settings-input--trigger { order: 2; }
 .mr-settings-row1 > .mr-settings-input--label   { order: 3; }
 .mr-settings-row2 > .mr-settings-icon-btn       { order: 4; }
-.mr-settings-row2 > .mr-settings-color-wrap     { order: 5; }
+.mr-settings-row2 > .mr-settings-color-wrap,
+.mr-settings-row2 > .mr-settings-color-slot     { order: 5; }
 .mr-settings-row1 > .mr-settings-lock-icon,
 .mr-settings-row1 > .extra-setting-button       { order: 6; }
 
@@ -640,6 +641,93 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 	cursor: not-allowed;
 	pointer-events: none;
 	outline-color: color-mix(in srgb, var(--background-modifier-border) 50%, transparent);
+}
+
+/* ── Clear chip ──────────────────────────────────────────────────────────── */
+/* Desktop: a small chip on the swatch's top-right edge, shown on row hover or
+   focus. Mobile: an inline button after the swatch (see below). Hidden while
+   the swatch is unset. */
+
+.mr-settings-color-slot {
+	position: relative;
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+button.mr-settings-color-clear {
+	position: absolute;
+	top: -0.4rem;
+	right: -0.4rem;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 0.85rem;
+	height: 0.85rem;
+	padding: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 50%;
+	background: var(--background-primary);
+	box-shadow: none;
+	color: var(--text-muted);
+	cursor: pointer;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--mr-dur-fast) var(--mr-ease-standard);
+}
+
+/* Enlarges the hit area without growing the chip. */
+button.mr-settings-color-clear::before {
+	content: "";
+	position: absolute;
+	inset: -0.35rem;
+}
+
+button.mr-settings-color-clear:hover {
+	color: var(--text-normal);
+	border-color: var(--background-modifier-border-hover);
+}
+
+.mr-settings-color-clear svg,
+.mr-settings-color-clear .svg-icon {
+	width: 0.6rem;
+	height: 0.6rem;
+	stroke-width: 3px;
+}
+
+.mr-settings-marker-row:is(:hover, :focus-within) .mr-settings-color-clear,
+.is-mobile .mr-settings-color-clear {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/* No hover on touch, and a 12px chip is too small to tap. The selector
+   outranks Obsidian's phone rules, which pad every settings button by 10px
+   and stretch it to 100% width. Size, border, and icon match the icon button. */
+.is-mobile .modal .setting-item-control .mr-settings-color-slot button.mr-settings-color-clear {
+	position: static;
+	width: 26px;
+	height: 26px;
+	margin: 0 0 0 0.4rem;
+	padding: 0;
+	border-radius: 10px;
+	background: transparent;
+}
+
+.is-mobile button.mr-settings-color-clear::before {
+	display: none;
+}
+
+.is-mobile .mr-settings-color-clear svg,
+.is-mobile .mr-settings-color-clear .svg-icon {
+	width: 0.9rem;
+	height: 0.9rem;
+	stroke-width: 2px;
+}
+
+.mr-settings-color-wrap--unset + .mr-settings-color-clear {
+	display: none;
 }
 
 .mr-settings-color-wrap input.mr-settings-input--color {

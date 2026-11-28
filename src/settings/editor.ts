@@ -369,8 +369,13 @@ export class MarkerEditor {
 		// Forward-declared so updatePreview closure can reference it.
 		let iconBtn!: HTMLButtonElement;
 
-		const colorVars = () =>
-			markerCssVars({ kind: "single", value: { bg: draft.bg, fg: draft.fg } }, draft.badgeBg);
+		// setCssProps only adds keys, so a cleared badge color must be removed explicitly.
+		const applyColorVars = (el: HTMLElement) => {
+			el.setCssProps(
+				markerCssVars({ kind: "single", value: { bg: draft.bg, fg: draft.fg } }, draft.badgeBg),
+			);
+			if (draft.badgeBg === undefined) el.style.removeProperty("--mr-badge-bg");
+		};
 
 		const updatePreview = () => {
 			// Badge
@@ -385,7 +390,7 @@ export class MarkerEditor {
 				} else {
 					el.removeClass("mr-settings-creator-badge");
 					el.addClass("mr-colorized");
-					el.setCssProps(colorVars());
+					applyColorVars(el);
 					this.applyBadgeContent(el, draft.icon, chipText(draft.trigger) || "·");
 				}
 			}
@@ -393,7 +398,7 @@ export class MarkerEditor {
 			// Icon button — show icon in the marker's own color when set
 			if (!opts.disabled) {
 				if (draft.icon) {
-					iconBtn.setCssProps(colorVars());
+					applyColorVars(iconBtn);
 					iconBtn.addClass("mr-colorized");
 				} else {
 					iconBtn.removeAttribute("style");
@@ -403,7 +408,7 @@ export class MarkerEditor {
 
 			// Row background tint — draft.bg/fg are never empty, so always colorized.
 			if (opts.rowEl) {
-				opts.rowEl.setCssProps(colorVars());
+				applyColorVars(opts.rowEl);
 				opts.rowEl.addClass("mr-colorized");
 			}
 		};
@@ -497,7 +502,10 @@ export class MarkerEditor {
 			}
 		}
 
-		const badgeBgWrap = row2.createDiv({
+		// Slot holds the swatch and its clear chip; the swatch clips its own
+		// overflow, so the chip can't live inside it.
+		const badgeSlot = row2.createDiv({ cls: "mr-settings-color-slot" });
+		const badgeBgWrap = badgeSlot.createDiv({
 			cls: "mr-settings-color-wrap",
 			attr: { "aria-label": "Badge color", "data-tooltip-position": "top" },
 		});
@@ -521,6 +529,23 @@ export class MarkerEditor {
 				updatePreview();
 			});
 			badgeBgInput.addEventListener("blur", opts.onBlur);
+
+			// Hidden by CSS while the swatch is unset. Mobile shows it as an inline
+			// button; an "x" there would read as the row's delete button.
+			const clearBtn = badgeSlot.createEl("button", {
+				cls: "mr-settings-color-clear",
+				attr: { type: "button", "aria-label": "Clear badge color" },
+			});
+			setIcon(clearBtn, Platform.isMobile ? "rotate-ccw" : "x");
+			clearBtn.addEventListener("click", () => {
+				draft.badgeBg = undefined;
+				badgeBgInput.value = "#ffffff";
+				badgeBgWrap.addClass("mr-settings-color-wrap--unset");
+				updatePreview();
+				// The chip hides once unset; keep keyboard focus on the swatch.
+				badgeBgInput.focus();
+				opts.onBlur();
+			});
 		}
 
 		// Initialise preview state on first render
