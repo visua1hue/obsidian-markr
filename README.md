@@ -15,7 +15,7 @@ Not everything on a list deserves equal weight — I needed a real sense of prio
 Every marker is fully configurable — pick the trigger, label, any built-in Lucide icon, line color, and badge color independently.
 
 - **Priority markers built in**: zero setup, toggle on/off anytime
-- **Any trigger**: 1–32 characters on any list item becomes a colored badge with line tint
+- **Any trigger**: a trigger of up to 32 characters on any list item becomes a colored badge with line tint. Add as many markers as you like.
 - **Command palette**: apply, remove, and cycle markers without touching the trigger text, or open the settings
 - **Hotkeys**: assign a shortcut to any custom marker from its settings row
 - **Theme-safe**: no hardcoded colors, works with any theme
