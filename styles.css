@@ -429,40 +429,57 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control {
 	justify-content: flex-start;
 }
 
+/* Same 24px square, 4px padding as the heading's "+" (Obsidian's default
+   extra button), in the lighter --text-faint. */
 body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button {
 	margin-left: auto;
-	width: 26px;
-	padding-inline: 0;
+	width: 24px;
+	padding: 4px;
 	color: var(--text-faint);
 	transition: color var(--mr-dur-fast) var(--mr-ease-standard);
 }
 
-/* No background-color hover rule exists here or on the "+" button (checked) —
-   the warning orange just reads bigger against the row's tint, not a size bug. */
+/* Same hover color as the heading's "+". The delete button overrides it with red. */
 body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button:hover {
-	color: var(--text-warning);
+	color: var(--icon-color-hover);
 }
 
-/* Delete button hover only — same vars as Obsidian's own button.mod-destructive. */
+/* Delete button hover: red icon only. The background stays Obsidian's neutral
+   hover, the same as the row's other icon buttons. */
 body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-delete-btn:hover {
 	color: var(--text-error);
-	background-color: color-mix(in oklch, var(--background-modifier-error) 10%, transparent);
 }
 
-/* Last button (delete or lock) centers under the group heading's "+" — the row's
-   end padding alone leaves it 3.6px right. Phone has its own inset below. */
+/* Obsidian's phone CSS pads settings buttons to 40px tall, and the narrow row
+   squeezes the width, so the hover background turns into a tall strip. Pin
+   every row icon button to the same 24px square. This also keeps row 2 from
+   growing while the reset button shows. */
+body.is-phone[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button {
+	flex: 0 0 24px;
+	height: 24px;
+	padding: 4px;
+}
+
+/* The heading's "+" uses the same lighter color and hover as the row buttons. */
+body[data-markr] .mr-markers-group > .setting-item-heading .extra-setting-button {
+	color: var(--text-faint);
+}
+
+body[data-markr] .mr-markers-group > .setting-item-heading .extra-setting-button:hover {
+	color: var(--icon-color-hover);
+}
+
+/* Last button (delete or lock) centers under the group heading's "+". Both
+   are 24px wide, so matching right edges centers them. Phone has its own
+   inset below. */
 .mr-settings-row1 > .mr-settings-delete-btn,
 .mr-settings-row1 > .mr-settings-lock-icon {
-	margin-right: 3.6px;
+	margin-right: 0.6px;
 }
 
 /* Hotkey button takes the auto margin; the delete button sits flush beside it. */
 body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .mr-settings-hotkey-btn + .extra-setting-button {
 	margin-left: 0;
-}
-
-body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .extra-setting-button.mr-settings-hotkey-btn:hover {
-	color: var(--text-normal);
 }
 
 /* A hotkey is assigned. */
@@ -849,15 +866,15 @@ button.mr-settings-icon-btn {
 	pointer-events: none;
 }
 
-/* Lock icon — matches .clickable-icon.extra-setting-button hit area */
+/* Lock icon — matches the row buttons' 24px square */
 .mr-settings-lock-icon {
 	margin-left: auto;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	flex-shrink: 0;
-	width: 26px;
-	height: 26px;
+	width: 24px;
+	height: 24px;
 	color: var(--text-faint);
 }
 
