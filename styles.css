@@ -674,7 +674,11 @@ button.mr-settings-color-clear {
 	cursor: pointer;
 	opacity: 0;
 	pointer-events: none;
-	transition: opacity var(--mr-dur-fast) var(--mr-ease-standard);
+	/* allow-discrete keeps the chip in place while it fades out after a clear. */
+	transition:
+		opacity var(--mr-dur-fast) var(--mr-ease-out),
+		transform var(--mr-dur-fast) var(--mr-ease-out),
+		display var(--mr-dur-fast) allow-discrete;
 }
 
 /* Enlarges the hit area without growing the chip. */
@@ -726,8 +730,38 @@ button.mr-settings-color-clear:hover {
 	stroke-width: 2px;
 }
 
-.mr-settings-color-wrap--unset + .mr-settings-color-clear {
+/* Outranks the visible rule above so a clear fades the chip out on a
+   hovered row too. Exit runs at 3/4 of the enter. */
+.mr-settings-color-slot .mr-settings-color-wrap--unset + button.mr-settings-color-clear {
 	display: none;
+	opacity: 0;
+	pointer-events: none;
+	transition-duration: calc(var(--mr-dur-fast) * 0.75);
+}
+
+/* Fades in when a color is picked (display: none → shown). */
+@starting-style {
+	.mr-settings-marker-row:is(:hover, :focus-within) .mr-settings-color-clear,
+	.is-mobile .mr-settings-color-clear {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.mr-settings-color-slot .mr-settings-color-wrap--unset + button.mr-settings-color-clear {
+		transform: scale(0.95);
+	}
+
+	@starting-style {
+		.mr-settings-marker-row:is(:hover, :focus-within) .mr-settings-color-clear,
+		.is-mobile .mr-settings-color-clear {
+			transform: scale(0.95);
+		}
+	}
+
+	button.mr-settings-color-clear:active {
+		transform: scale(0.95);
+	}
 }
 
 .mr-settings-color-wrap input.mr-settings-input--color {
