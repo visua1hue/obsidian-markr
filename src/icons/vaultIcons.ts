@@ -238,9 +238,7 @@ function show(el: HTMLElement, svg: SVGSVGElement, slot: IconSlot): void {
  * hidden tab doesn't render, which would break gradients and masks here.
  */
 function svgFor(el: HTMLElement, g: SVGGElement): SVGSVGElement {
-	const svg = el.doc.createElementNS("http://www.w3.org/2000/svg", "svg");
-	svg.setAttribute("viewBox", `0 0 ${ICON_BOX} ${ICON_BOX}`);
-	svg.addClass("svg-icon");
+	const svg = createSvg("svg", { cls: "svg-icon", attr: { viewBox: `0 0 ${ICON_BOX} ${ICON_BOX}` } });
 	const copy = el.doc.importNode(g, true);
 	const n = ++drawCount;
 	renameIds(copy, (id) => `${id}-${n}`);
