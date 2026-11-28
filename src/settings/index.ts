@@ -8,12 +8,8 @@ import {
 	type SettingGroupItem,
 } from "obsidian";
 import type MarkrPlugin from "../main";
-import {
-	MarkerEditor,
-	customMarkers,
-	editMode,
-	priorityMarkers,
-} from "./editor";
+import { editMode } from "./markerDraft";
+import { MarkerEditor, customMarkers, priorityMarkers } from "./markerEditor";
 import { openSettingsTab } from "./internals";
 import type { PluginSettings } from "./types";
 
