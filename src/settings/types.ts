@@ -22,6 +22,7 @@ export interface ColorPair {
 
 export type MarkerColor =
 	| { kind: "single"; value: ColorPair }
+	/** Dark slots left unset fall back to the light ones (theme/cssVars.ts). */
 	| { kind: "split"; light: ColorPair; dark: ColorPair };
 
 export type MarkerDef =
@@ -33,6 +34,8 @@ export type MarkerDef =
 			readonly color: MarkerColor;
 			readonly icon: string | null;
 			readonly badgeBg?: string;
+			/** Badge color in dark mode. Absent means badgeBg is used. */
+			readonly badgeBgDark?: string;
 	  }
 	| {
 			readonly kind: "custom";
@@ -42,6 +45,8 @@ export type MarkerDef =
 			readonly color: MarkerColor;
 			readonly icon: string | null;
 			readonly badgeBg?: string;
+			/** Badge color in dark mode. Absent means badgeBg is used. */
+			readonly badgeBgDark?: string;
 	  };
 
 export interface PluginSettings {

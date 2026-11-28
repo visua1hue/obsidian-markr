@@ -11,6 +11,7 @@ import type MarkrPlugin from "../main";
 import {
 	MarkerEditor,
 	customMarkers,
+	editMode,
 	priorityMarkers,
 } from "./editor";
 import { openSettingsTab } from "./internals";
@@ -31,6 +32,25 @@ export class MarkrSettingTab extends PluginSettingTab {
 		// Scoping hook for styles.css — containerEl is generic
 		// (.vertical-tab-content) with nothing tab-specific to key off.
 		this.containerEl.addClass("mr-settings-tab");
+		// Rows edit the colors of the current mode, so a theme switch while
+		// the tab is open has to redraw them. css-change also fires for snippet
+		// toggles; those leave the mode alone and skip the redraw.
+		let shownMode = editMode();
+		plugin.registerEvent(
+			app.workspace.on("css-change", () => {
+				const mode = editMode();
+				if (mode === shownMode) return;
+				shownMode = mode;
+				if (!this.containerEl.isShown()) return;
+				// Blur first so a half-typed edit saves through its row's onBlur;
+				// the save updates settings synchronously, before the redraw reads them.
+				const focused = this.containerEl.doc.activeElement;
+				if (focused?.instanceOf(HTMLElement) && this.containerEl.contains(focused)) {
+					focused.blur();
+				}
+				this.redisplayPreservingScroll();
+			}),
+		);
 	}
 
 	override hide(): void {
