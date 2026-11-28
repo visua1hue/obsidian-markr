@@ -505,7 +505,7 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 /* ── Marker badge in settings ────────────────────────────────────────────── */
 
 /* Fixed square in every row so the inputs line up as columns; long custom
-   triggers show their first character here (chipText in editor.ts). */
+   triggers show their first character here (chipText in markerControls.ts). */
 .mr-badge--settings {
 	inline-size: var(--mr-settings-preview-size);
 	block-size: var(--mr-settings-preview-size);
@@ -680,7 +680,7 @@ body.mr-auto-tint-off.theme-dark {
 	--mr-auto-tint: #636363;
 }
 
-/* --mr-swatch-preview is set by editor.ts to the computed band color. */
+/* --mr-swatch-preview is set by markerControls.ts to the computed band color. */
 .mr-settings-color-wrap--auto::after {
 	content: "";
 	position: absolute;
