@@ -10,7 +10,11 @@ Not everything on a list deserves equal weight — I needed a real sense of prio
 
 ## Features
 
-![Custom marker settings](.github/assets/preview-settings.png)
+![Custom marker settings in Light Mode](.github/assets/preview-settings-lightmode.png)
+
+![Custom marker settings in Dark Mode](.github/assets/preview-settings-darkmode.png)
+
+![Icon picker with vault SVGs and built-in icons](.github/assets/preview-icon-picker.png)
 
 Every marker is fully configurable — pick the trigger, label, any built-in Lucide icon or an SVG from your vault, line color, and badge color independently.
 
