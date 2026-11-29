@@ -5,7 +5,11 @@ import {
 	ViewPlugin,
 	type ViewUpdate,
 } from "@codemirror/view";
-import { type EditorState, RangeSetBuilder } from "@codemirror/state";
+import {
+	type EditorSelection,
+	type EditorState,
+	RangeSetBuilder,
+} from "@codemirror/state";
 import type { MarkerDef, PluginSettings } from "../settings/types";
 import { Matcher, matchListLine } from "./matcher";
 import { type BadgeContent, BadgeWidget } from "./widgets";
@@ -56,8 +60,23 @@ function buildMarkerDecorations(
 	};
 }
 
-function cursorLineOf(state: EditorState): number {
-	return state.doc.lineAt(state.selection.main.head).number;
+/** A trigger range drawn as a widget while hidden. */
+interface TriggerRange {
+	from: number;
+	to: number;
+}
+
+/** True when any cursor or selection touches [from, to], edges included. */
+function touches(selection: EditorSelection, from: number, to: number): boolean {
+	return selection.ranges.some((r) => r.from <= to && r.to >= from);
+}
+
+/** Positions of the triggers the selection reveals, as a comparable key. */
+function revealKey(triggers: readonly TriggerRange[], state: EditorState): string {
+	return triggers
+		.filter((t) => touches(state.selection, t.from, t.to))
+		.map((t) => t.from)
+		.join(",");
 }
 
 export function buildMarkrExtension(getSettings: () => PluginSettings) {
@@ -68,7 +87,10 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 			settingsRef: PluginSettings;
 			/** Built once per marker per settings object, reused on every line. */
 			markerDecorations = new Map<string, MarkerDecorations>();
-			cursorLine = -1;
+			/** Widget triggers in the last build, valid until the doc changes. */
+			triggers: TriggerRange[] = [];
+			/** revealKey() of the last build. */
+			revealed = "";
 
 			constructor(view: EditorView) {
 				this.settingsRef = getSettings();
@@ -86,18 +108,20 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 					this.markerDecorations.clear();
 				}
 
-				// Only the cursor's line decides icon vs raw trigger, so moves
-				// within a line leave the decorations as they are.
-				const cursorLineChanged =
+				// A trigger shows as text only while the selection touches it, so
+				// cursor moves that reveal or hide no trigger skip the rebuild. A
+				// doc change rebuilds anyway, which keeps the stored ranges valid.
+				const revealChanged =
 					u.selectionSet &&
+					!u.docChanged &&
 					currentSettings.behavior.hideMarkerWhenCursorAway &&
-					cursorLineOf(u.state) !== this.cursorLine;
+					revealKey(this.triggers, u.state) !== this.revealed;
 
 				if (
 					!settingsChanged &&
 					!u.docChanged &&
 					!u.viewportChanged &&
-					!cursorLineChanged
+					!revealChanged
 				) {
 					return;
 				}
@@ -123,7 +147,8 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 				const builder = new RangeSetBuilder<Decoration>();
 				const hideOnCursor =
 					this.settingsRef.behavior.hideMarkerWhenCursorAway;
-				this.cursorLine = cursorLineOf(view.state);
+				const selection = view.state.selection;
+				this.triggers = [];
 
 				const seenLines = new Set<number>();
 
@@ -146,13 +171,17 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 							const markerFrom = line.from + match.offset;
 							const markerTo = markerFrom + match.trigger.length;
 							const showWidget =
-								!hideOnCursor || line.number !== this.cursorLine;
+								decorations.widget !== null &&
+								!(hideOnCursor && touches(selection, markerFrom, markerTo));
+							if (decorations.widget) {
+								this.triggers.push({ from: markerFrom, to: markerTo });
+							}
 
 							builder.add(line.from, line.from, decorations.line);
 							builder.add(
 								markerFrom,
 								markerTo,
-								decorations.widget && showWidget
+								showWidget && decorations.widget
 									? decorations.widget
 									: decorations.mark,
 							);
@@ -162,6 +191,7 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 					}
 				}
 
+				this.revealed = hideOnCursor ? revealKey(this.triggers, view.state) : "";
 				return builder.finish();
 			}
 		},

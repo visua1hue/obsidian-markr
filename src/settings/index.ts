@@ -147,8 +147,8 @@ export class MarkrSettingTab extends PluginSettingTab {
 						control: { type: "toggle", key: "priority.enabled" },
 					},
 					{
-						name: "Reveal trigger on active line",
-						desc: "Show raw trigger instead of icon on the active line.",
+						name: "Reveal trigger at cursor",
+						desc: "Show the raw trigger when the cursor is next to it.",
 						control: {
 							type: "toggle",
 							key: "behavior.hideMarkerWhenCursorAway",

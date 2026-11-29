@@ -13,7 +13,7 @@ Live Preview (`src/editor/viewPlugin.ts`) adds two decorations per marked list l
 1. A `Decoration.line` on the line element for the band. It stays on while the cursor is on the line, because the band is the marker's effect, not markdown syntax.
 2. A decoration on the trigger range:
    - `Decoration.replace` with a `BadgeWidget` (drawn priority glyph or icon) while the trigger is hidden.
-   - `Decoration.mark` that styles the raw trigger text while it is shown for editing.
+   - `Decoration.mark` that styles the raw trigger text while a cursor or selection touches it, edges included. The cursor after the space that follows the trigger doesn't count, so typing the item text never reveals it.
 
 Reading view (`src/reading/postProcessor.ts`) wraps each marked item's own label run in one `.mr-rv-row`. The tint never spills into nested lists or continuation paragraphs. Live Preview is the reference look, so align Reading view to it, not the other way round.
 
@@ -40,7 +40,7 @@ Treat vault SVG files as untrusted input. `svgImport.ts` cleans each file, recol
 
 The editor only inspects `view.visibleRanges`, so cost follows visible lines, not file size. What keeps it cheap today:
 
-- `update()` returns early unless settings, the document, the viewport, or the cursor line changed.
+- `update()` returns early unless settings, the document, or the viewport changed, or a cursor move changed which triggers the selection touches.
 - Lines whose first content character can't start a trigger skip the trie (`firstCharSet`).
 - Decorations are built once per marker per settings object and reused on every line.
 - `BadgeWidget.eq()` compares plain values, so CM6 keeps widget DOM nodes across rebuilds.

@@ -339,8 +339,10 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 	vertical-align: baseline;
 }
 
+/* Sized by height; the width follows the viewBox, so `!!!` (a wider box) draws
+   wider than `!` and `!!` inside the same chip. */
 .mr-badge.mr-badge-drawn > svg {
-	width: 0.8em;
+	width: auto;
 	height: 0.8em;
 	fill: currentColor;
 	flex-shrink: 0;
@@ -531,7 +533,7 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 
 /* Drawn priority marks fill the settings chip in the same proportion as in notes. */
 .mr-badge--settings.mr-badge-drawn > svg {
-	width: calc(var(--mr-settings-preview-size) * 0.67);
+	width: auto;
 	height: calc(var(--mr-settings-preview-size) * 0.67);
 }
 
