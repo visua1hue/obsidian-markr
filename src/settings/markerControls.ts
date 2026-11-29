@@ -223,11 +223,18 @@ export function buildRowInputs(
 		emptyValue: () => string;
 		/** This mode's own color and the inherited one, for the tooltip. */
 		sources: () => [string | undefined, string | undefined];
+		/** Tooltip while empty, when the empty state has its own meaning. */
+		emptyTooltip?: string;
 	}) => {
 		const { wrap, input } = createSwatch(cfg.tooltip);
 		const sync = () => {
 			const value = cfg.get();
-			wrap.setAttribute("aria-label", swatchTooltip(cfg.tooltip, ...cfg.sources()));
+			wrap.setAttribute(
+				"aria-label",
+				value === undefined && cfg.emptyTooltip !== undefined
+					? cfg.emptyTooltip
+					: swatchTooltip(cfg.tooltip, ...cfg.sources()),
+			);
 			wrap.toggleClass(cfg.emptyClass, value === undefined);
 			input.value = value ?? cfg.emptyValue();
 			// The automatic band previews its computed color as an inner ring,
@@ -277,6 +284,7 @@ export function buildRowInputs(
 		// The mode on screen, which for the creator row can differ from draft.mode.
 		emptyValue: () => autoBandColor(shown().fg, editMode()),
 		sources: () => [draft.bg, draft.inherited.bg],
+		emptyTooltip: "Background color, Automatic",
 	});
 
 	const badge = optionalSwatch({
