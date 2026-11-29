@@ -633,6 +633,13 @@ body.theme-dark[data-markr] .mr-markers-group > .setting-item-heading .setting-i
 	flex: 0 1 12rem;
 }
 
+/* A solid form-field fill sits on the tinted rows as a flat block (grey in dark
+   mode). A see-through note background keeps the fields apart from the row
+   and picks up its color. */
+.setting-item.mr-settings-marker-row .mr-settings-input:not(:disabled) {
+	background: color-mix(in srgb, var(--background-primary) 45%, transparent);
+}
+
 /* ── Color circles ───────────────────────────────────────────────────────── */
 /* Order: icon color, band, badge. An automatic band is empty with an inner
    ring in its computed color, a preview rather than a picked color; an unset
@@ -658,10 +665,11 @@ body.theme-dark[data-markr] .mr-markers-group > .setting-item-heading .setting-i
 
 /* Empty states keep a disc in the note background, so the circle's edge reads
    at the same size as a filled swatch. Without it the eye takes the outer ring
-   as the edge and the swatch looks bigger. */
+   as the edge and the swatch looks bigger. Same see-through fill as the text
+   fields, so a solid disc doesn't stand out on the tinted row. */
 .mr-settings-color-wrap--auto,
 .mr-settings-color-wrap--unset {
-	background: var(--background-primary);
+	background: color-mix(in srgb, var(--background-primary) 45%, transparent);
 }
 
 .mr-settings-color-wrap--auto input.mr-settings-input--color,
