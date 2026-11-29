@@ -5,6 +5,7 @@
 - Target: Obsidian Community Plugin (TypeScript → bundled JavaScript).
 - Entry point: `main.ts` compiled to `main.js` and loaded by Obsidian.
 - Required release artifacts: `main.js`, `manifest.json`, and optional `styles.css`.
+- Markr's design decisions and constraints: `docs/architecture.md`. Read it before changing rendering, matching, or commands.
 
 ## Environment & tooling
 
