@@ -393,10 +393,22 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 	padding-inline-start: 0.9rem !important;
 	padding-inline-end: 0.6rem !important;
 	border: none !important;
-	border-radius: calc(var(--input-radius) * 2) !important;
+	--mr-row-radius: calc(var(--input-radius) * 2);
+	border-radius: var(--mr-row-radius) !important;
 	background: var(--background-secondary) !important;
 	box-shadow: 0 1px 0
 		color-mix(in srgb, var(--background-primary) 65%, transparent);
+}
+
+/* Escape in a row control focuses the row itself. Obsidian's :focus-visible ring
+   (and themes overriding .setting-item:focus-visible) use a fixed radius — keep ours.
+   The extra class outranks a theme's two-part selector. */
+.setting-item.mr-settings-marker-row:focus-visible {
+	border-radius: var(--mr-row-radius) !important;
+}
+
+.setting-item.mr-settings-marker-row:focus-visible::after {
+	border-radius: inherit;
 }
 
 /* Kills Obsidian's connected-card ::before divider — misaligned without our border. */
@@ -955,8 +967,8 @@ body.is-phone[data-markr] .setting-item.mr-settings-marker-row {
 	   importance is compared before specificity, so a scoped selector alone isn't enough). */
 	margin-inline: 0 !important;
 	/* var(--input-radius) (44px) reads oversized on a ~90px-tall row — match the
-	   Defaults card's own radius instead. Same !important requirement as margin-inline above. */
-	border-radius: 30px !important;
+	   Defaults card's own radius instead. */
+	--mr-row-radius: 30px;
 }
 
 /* Row containers become real flex rows (override display:contents).
