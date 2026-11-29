@@ -116,12 +116,10 @@ export function buildRowInputs(
 			opts.rowEl.addClass("mr-colorized");
 		}
 
-		// Light mode resets band and badge; dark mode drops every dark pick,
-		// the icon color included, so the marker uses its light colors again.
-		const resettable =
-			draft.bg !== undefined ||
-			draft.badgeBg !== undefined ||
-			(draft.mode === "dark" && draft.fg !== undefined);
+		// Reset clears this mode's band and badge, in both modes. The icon color
+		// is never reset. In dark mode the cleared slots fall back to the light
+		// colors, or to automatic and no badge when light has none.
+		const resettable = draft.bg !== undefined || draft.badgeBg !== undefined;
 		resetBtn?.toggleClass("mr-settings-color-reset--hidden", !resettable);
 	};
 
@@ -302,8 +300,7 @@ export function buildRowInputs(
 			cls: "clickable-icon extra-setting-button mr-settings-color-reset",
 			attr: {
 				type: "button",
-				"aria-label":
-					draft.mode === "dark" ? "Reset dark mode colors" : "Reset background and badge",
+				"aria-label": "Reset background and badge",
 				"data-tooltip-position": "top",
 			},
 		});
@@ -311,8 +308,6 @@ export function buildRowInputs(
 		resetBtn.addEventListener("click", () => {
 			draft.bg = undefined;
 			draft.badgeBg = undefined;
-			if (draft.mode === "dark") draft.fg = undefined;
-			syncFg();
 			band.sync();
 			badge.sync();
 			updatePreview();
