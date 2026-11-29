@@ -24,6 +24,8 @@ Colors are inline CSS variables on each decoration (`src/theme/cssVars.ts`). `st
 - Wrapping the whole line body in an inline `Decoration.mark` to tint it. It fought Obsidian's own decorations for links, code, and brackets, broke backgrounds on wrapped lines, and broke click to cursor mapping. Never wrap broad, richly decorated editable content in your own inline mark.
 - A fixed-size widget over text whose width varies, swapped for a padded mark on cursor enter. The body text jumped on every swap. A widget and the raw trigger it replaces must take the same space.
 
+Before changing how colors are stored, read, or reset, run the upgrade cases in `docs/upgrade-cases.md`. Markers from before 0.6 can't be told apart from 0.6 ones edited in light mode, so changes there reach old settings too.
+
 ## Icons
 
 `drawIcon` in `src/icons/vaultIcons.ts` draws both Obsidian's built-in icons and custom icons from SVG files in the vault. A marker stores a custom icon as `vault:<path>`, not a copy, so editing the file updates every badge that shows it (`vaultEvents.ts`).
