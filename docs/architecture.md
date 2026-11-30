@@ -38,6 +38,14 @@ Treat vault SVG files as untrusted input. `svgImport.ts` cleans each file, recol
 
 `matchListLine` anchors the lookup right after the list bullet and an optional task checkbox. A trigger later in the line can never match, which is the false match the original plugin had (its issue #67). This needs no `syntaxTree` walk. A trigger must be followed by whitespace or the end of the line, so `!!!!` and `!hello` don't match.
 
+## Marker autocomplete
+
+`src/editor/markerSuggest.ts` is an `EditorSuggest` that opens when the text right after a list prefix starts with the autocomplete key (`;` by default), as in `- ;urg`. A space closes it. Obsidian shows one suggestion list at a time, from the first plugin whose `onTrigger` returns a match, so the key stays narrow and never claims a bare bullet or a character other plugins use (`!`, `@`, `:`, `/`, `[`, `>`).
+
+`onTrigger` runs on every keystroke and cursor move. It reads one line, and only the anchored `LIST_PREFIX` regex and a `startsWith` run before the key is known to be there. Measured at about 0.1 µs per call. Keep it that way: no `getValue()`, no suggestion work inside `onTrigger`.
+
+Choosing a marker replaces the key, the query, and a trigger right after them in one `replaceRange`, so it is one undo step.
+
 ## Performance rules
 
 The editor only inspects `view.visibleRanges`, so cost follows visible lines, not file size. What keeps it cheap today:

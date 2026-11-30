@@ -5,6 +5,7 @@ import { buildMarkrExtension } from "./editor/viewPlugin";
 import { buildPostProcessor } from "./reading/postProcessor";
 import { registerCommands, syncCustomMarkerCommands } from "./commands";
 import { registerVaultIconEvents } from "./icons/vaultEvents";
+import { MarkerSuggest } from "./editor/markerSuggest";
 
 // Priority markers aren't user-editable, so a saved copy is never user
 // intent -- always resync from defaults so fixes reach existing vaults.
@@ -49,6 +50,7 @@ export default class MarkrPlugin extends Plugin {
 		registerVaultIconEvents(this);
 
 		this.registerEditorExtension(buildMarkrExtension(() => this.settings));
+		this.registerEditorSuggest(new MarkerSuggest(this.app, () => this.settings));
 		this.registerMarkdownPostProcessor(
 			buildPostProcessor(() => this.settings),
 		);

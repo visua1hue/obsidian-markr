@@ -11,9 +11,10 @@ import type MarkrPlugin from "../main";
 import { editMode } from "./markerDraft";
 import { MarkerEditor, customMarkers, priorityMarkers } from "./markerEditor";
 import { openSettingsTab } from "./internals";
-import type { PluginSettings } from "./types";
+import { autocompleteKeyError, type PluginSettings } from "./types";
 
 const MARKERS_GROUP_CLS = "mr-markers-group";
+const JOINED_SETTING_CLS = "mr-setting-joined";
 
 export class MarkrSettingTab extends PluginSettingTab {
 	plugin: MarkrPlugin;
@@ -86,6 +87,10 @@ export class MarkrSettingTab extends PluginSettingTab {
 				return this.plugin.settings.behavior.showTooltips;
 			case "behavior.autoBandTint":
 				return this.plugin.settings.behavior.autoBandTint;
+			case "behavior.autocomplete":
+				return this.plugin.settings.behavior.autocomplete;
+			case "behavior.autocompleteKey":
+				return this.plugin.settings.behavior.autocompleteKey;
 			case "performance.applyInReadingView":
 				return this.plugin.settings.performance.applyInReadingView;
 			default:
@@ -120,6 +125,21 @@ export class MarkrSettingTab extends PluginSettingTab {
 				await this.plugin.updateSettings((settings: PluginSettings) => ({
 					...settings,
 					behavior: { ...settings.behavior, autoBandTint: value as boolean },
+				}));
+				return;
+			case "behavior.autocomplete":
+				await this.plugin.updateSettings((settings: PluginSettings) => ({
+					...settings,
+					behavior: { ...settings.behavior, autocomplete: value as boolean },
+				}));
+				// Re-checks the key row's `disabled` in place. A full update()
+				// re-renders every marker row (about 50 ms with 150 markers).
+				this.refreshDomState();
+				return;
+			case "behavior.autocompleteKey":
+				await this.plugin.updateSettings((settings: PluginSettings) => ({
+					...settings,
+					behavior: { ...settings.behavior, autocompleteKey: value as string },
 				}));
 				return;
 			case "performance.applyInReadingView":
@@ -158,6 +178,27 @@ export class MarkrSettingTab extends PluginSettingTab {
 						name: "Show tooltips on markers",
 						desc: "Show the marker label when hovering a rendered marker badge.",
 						control: { type: "toggle", key: "behavior.showTooltips" },
+					},
+					{
+						name: "Autocomplete while typing",
+						desc: "Type the key after a list bullet to choose a marker by name.",
+						control: { type: "toggle", key: "behavior.autocomplete" },
+					},
+					{
+						name: "Autocomplete key",
+						// Items take no class, so styles.css finds this row through the
+						// span: no divider above it (it belongs to the toggle) and a field
+						// sized for one character.
+						desc: createFragment((f) => {
+							f.createSpan({ cls: JOINED_SETTING_CLS, text: "Keep typing to filter. Default ;" });
+						}),
+						control: {
+							type: "text",
+							key: "behavior.autocompleteKey",
+							disabled: () => !this.plugin.settings.behavior.autocomplete,
+							placeholder: ";",
+							validate: (value: string) => autocompleteKeyError(value) ?? undefined,
+						},
 					},
 					{
 						name: "Automatic background tint",

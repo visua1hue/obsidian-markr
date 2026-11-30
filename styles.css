@@ -951,6 +951,123 @@ button.mr-settings-icon-btn {
 }
 
 
+/* Obsidian fades only a disabled row's input. Fade the whole row instead, so
+   Autocomplete key reads as off while its toggle is. The fade sits on the info
+   and control boxes, which persist across toggles; Obsidian replaces the input
+   itself, so a fade on it would snap back. */
+.mr-settings-tab .setting-item.is-disabled .setting-item-info,
+.mr-settings-tab .setting-item.is-disabled .setting-item-control {
+	opacity: 0.5;
+}
+
+.mr-settings-tab .setting-item.is-disabled .setting-item-control input:disabled {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.mr-settings-tab .setting-item .setting-item-info,
+	.mr-settings-tab .setting-item .setting-item-control {
+		transition: opacity var(--mr-dur-base) var(--mr-ease-standard);
+	}
+}
+
+/* A setting that belongs to the row above it, like Autocomplete key under its
+   toggle: no divider between them. Declarative items take no class, so a span
+   in the description carries it (settings/index.ts). */
+.mr-settings-tab .setting-item:has(.mr-setting-joined)::before {
+	border-top: none;
+}
+
+/* The autocomplete key is one character (autocompleteKeyError), so the field
+   fits one monospace character plus the caret instead of Obsidian's wide
+   input. */
+.mr-settings-tab .setting-item:has(.mr-setting-joined) input[type="text"] {
+	box-sizing: border-box;
+	width: calc(3ch + var(--size-4-4) + 2px);
+	font-family: var(--font-monospace);
+	text-align: center;
+}
+
+/* Phones stack text settings in a column with a full-width control. The key
+   field is small, so it stays on the right like a toggle. */
+.is-phone .modal .mr-settings-tab .setting-item:has(.mr-setting-joined) {
+	flex-direction: row;
+	align-items: center;
+}
+
+.is-phone .modal .mr-settings-tab .setting-item:has(.mr-setting-joined) .setting-item-control {
+	width: auto;
+	margin-inline-start: auto;
+	justify-content: flex-end;
+}
+
+/* ── Marker suggestions in the editor ───────────────────────────────────── */
+
+/* Reuses the settings badge, which carries a left margin for its row. */
+.suggestion-item.mr-suggest-item {
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.mr-suggest-item > .mr-badge--settings {
+	flex-shrink: 0;
+	margin-left: 0;
+}
+
+/* Plain faint text, like the footer, as wide as the longest trigger shown
+   (capped in markerSuggest.ts; the full trigger is in the tooltip), so the
+   triggers line up as one right-aligned column. Interface font, not
+   monospace: monospace spaced "!!!" out to three separate marks. */
+.mr-suggest-item .mr-suggest-trigger {
+	display: block;
+	width: calc(var(--mr-trigger-chars, 1) * 1ch);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: end;
+}
+
+/* Narrower than Obsidian's 500px, so a long label ends in an ellipsis
+   instead of widening the popup. */
+.suggestion-container:has(.mr-suggest-item) {
+	max-width: 20rem;
+}
+
+.mr-suggest-item .suggestion-content {
+	min-width: 0;
+}
+
+.mr-suggest-item .suggestion-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Footer count ("3 more, type to filter"): quieter than the rows. */
+.suggestion-container:has(.mr-suggest-item) .prompt-instructions {
+	color: var(--text-faint);
+}
+
+.suggestion-container:has(.mr-suggest-item) .prompt-instruction-command {
+	font-weight: inherit;
+}
+
+/* Obsidian hides suggestion footers on phones, where they list keyboard keys.
+   This one is a count, useful on touch too. */
+.is-phone .suggestion-container:has(.mr-suggest-item) .prompt-instructions {
+	display: block;
+}
+
+/* The last row dims toward the footer while more markers match than fit
+   (markerSuggest.ts). It stays readable and selectable; fading to transparent
+   made the footer look like it covered the row. Selecting it drops the dim. */
+.suggestion-item.mr-suggest-item--faded:not(.is-selected) {
+	mask-image: linear-gradient(to bottom, #000 20%, rgb(0 0 0 / 0.35));
+}
+
+
 /* ── Phone layout ────────────────────────────────────────────────────────── */
 /* .is-phone is set by Obsidian on real devices and dev:mobile emulation.    */
 
