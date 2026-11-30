@@ -378,7 +378,7 @@ export function buildMarkerBadge(marker: MarkerDef): HTMLElement {
 		badge.addClass("mr-badge-drawn");
 		badge.appendChild(drawPriorityGlyph(marker.id));
 	} else {
-		applyBadgeContent(badge, marker.icon ?? "", marker.trigger);
+		applyBadgeContent(badge, marker.icon ?? "", chipText(marker.trigger));
 	}
 	return badge;
 }
