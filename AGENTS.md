@@ -88,6 +88,10 @@ npm run build
   <Vault>/.obsidian/plugins/<plugin-id>/
   ```
 - Reload Obsidian and enable the plugin in **Settings → Community plugins**.
+- With the Obsidian CLI: `npm run build`, then `obsidian plugin:reload id=markr`. A reload removes Markr's settings tab, so if Settings is open on it the pane goes blank. Reopen it after each reload:
+  ```bash
+  obsidian eval code="document.querySelector('.mod-settings') && !app.setting.activeTab && app.setting.openTabById('markr')"
+  ```
 
 ## Commands & settings
 
