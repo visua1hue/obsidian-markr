@@ -81,6 +81,8 @@ function renderRow(
 	if (pCount <= 1 && !hasNested) {
 		li.classList.add("mr-rv-li");
 	}
+	// No <p> child: a tight list item. Marked here so styles.css needs no :has.
+	if (pCount === 0) li.classList.add("mr-rv-tight");
 }
 
 /* ------------------------------------------------------------------------ */

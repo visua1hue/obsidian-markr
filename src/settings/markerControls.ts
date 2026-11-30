@@ -63,9 +63,12 @@ export function buildRowInputs(
 		onBlur: () => void;
 		autofocus?: boolean;
 	},
-): { row1: HTMLElement; row2: HTMLElement } {
+): { row1: HTMLElement; row2: HTMLElement; actions: HTMLElement } {
 	const row1 = container.createDiv({ cls: "mr-settings-row1" });
 	const row2 = container.createDiv({ cls: "mr-settings-row2" });
+	// The row's buttons (lock, hotkey, delete): last on desktop, end of row 1
+	// on phones (styles.css).
+	const actions = container.createDiv({ cls: "mr-settings-actions" });
 
 	// Forward-declared so updatePreview closure can reference them.
 	let iconBtn!: HTMLButtonElement;
@@ -332,7 +335,7 @@ export function buildRowInputs(
 	// Initialise preview state on first render
 	updatePreview();
 
-	return { row1, row2 };
+	return { row1, row2, actions };
 }
 
 function updateIconButton(btn: HTMLElement, iconId: string): void {

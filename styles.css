@@ -200,13 +200,14 @@ li[data-mr-row="task"]:not(.mr-rv-li) {
 	padding-inline-start: var(--list-indent, 2.25em);
 }
 
-/* Tight task: ::before band limited to 1lh so nested <ul> stays untinted. */
-li[data-mr-row="task"]:not(.mr-rv-li):not(:has(> p)) {
+/* Tight task (no <p>, marked .mr-rv-tight by the post-processor): ::before
+   band limited to 1lh so nested <ul> stays untinted. */
+li[data-mr-row="task"].mr-rv-tight:not(.mr-rv-li) {
 	position: relative;
 	isolation: isolate;
 }
 
-li[data-mr-row="task"]:not(.mr-rv-li):not(:has(> p))::before {
+li[data-mr-row="task"].mr-rv-tight:not(.mr-rv-li)::before {
 	content: '';
 	position: absolute;
 	inset-block-start: 2px;
@@ -254,7 +255,7 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 	.mr-rv-row::after,
 	li[data-mr-row="task"]:not(.mr-rv-li) > p:first-of-type::after,
 	li.mr-rv-li[data-mr-row="numbered"]::before,
-	li[data-mr-row="task"]:not(.mr-rv-li):not(:has(> p))::before,
+	li[data-mr-row="task"].mr-rv-tight:not(.mr-rv-li)::before,
 	li[data-mr-row="task"]:not(.mr-rv-li) > p,
 	.mr-rv-row,
 	.mr-badge,
@@ -371,7 +372,7 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 
 /* Obsidian's card bg is redundant once rows carry their own background —
    scoped to markr's tab and just the marker group; Defaults keeps it. */
-.mr-settings-tab .setting-group .setting-items:has(.mr-settings-marker-row) {
+.mr-settings-tab .mr-markers-group > .setting-items {
 	background: none;
 }
 
@@ -379,32 +380,33 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 	margin-top: 0.5rem;
 }
 
-/* Obsidian's .setting-group styles rows as one connected card at higher
-   specificity than a plain two-class selector — !important wins the fight. */
-.setting-item.mr-settings-marker-row {
+/* Obsidian's .setting-group styles rows as one connected card with
+   .setting-group .setting-item:not(.setting-item-heading); the tab and group
+   classes here outrank it. */
+.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row {
 	overflow: visible;
 	box-sizing: border-box;
 	display: flex;
 	align-items: center;
 	justify-content: flex-start;
 	gap: 0.9rem;
-	margin: 0.6rem 0.5rem !important;
-	padding-block: 0.55rem !important;
-	padding-inline-start: 0.9rem !important;
-	padding-inline-end: 0.6rem !important;
-	border: none !important;
+	margin: 0.6rem 0.5rem;
+	padding-block: 0.55rem;
+	padding-inline-start: 0.9rem;
+	padding-inline-end: 0.6rem;
+	border: none;
 	--mr-row-radius: calc(var(--input-radius) * 2);
-	border-radius: var(--mr-row-radius) !important;
-	background: var(--background-secondary) !important;
+	border-radius: var(--mr-row-radius);
+	background: var(--background-secondary);
 	box-shadow: 0 1px 0
 		color-mix(in srgb, var(--background-primary) 65%, transparent);
 }
 
 /* Escape in a row control focuses the row itself. Obsidian's :focus-visible ring
    (and themes overriding .setting-item:focus-visible) use a fixed radius — keep ours.
-   The extra class outranks a theme's two-part selector. */
-.setting-item.mr-settings-marker-row:focus-visible {
-	border-radius: var(--mr-row-radius) !important;
+   The tab and group classes outrank a theme's two-part selector. */
+.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row:focus-visible {
+	border-radius: var(--mr-row-radius);
 }
 
 .setting-item.mr-settings-marker-row:focus-visible::after {
@@ -412,21 +414,21 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 }
 
 /* Kills Obsidian's connected-card ::before divider — misaligned without our border. */
-.setting-item.mr-settings-marker-row::before {
-	content: none !important;
+.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row::before {
+	content: none;
 }
 
-.setting-item.mr-settings-marker-row.mr-colorized {
+.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row.mr-colorized {
 	background: color-mix(
 		in oklch,
 		var(--mr-marker-bg, transparent) var(--mr-tint, 28%),
 		transparent
-	) !important;
+	);
 	border-color: color-mix(
 		in srgb,
 		var(--mr-marker-bg) 22%,
 		var(--background-modifier-border)
-	) !important;
+	);
 }
 
 
@@ -487,8 +489,8 @@ body[data-markr] .mr-markers-group > .setting-item-heading .extra-setting-button
 /* Last button (delete or lock) centers under the group heading's "+". Both
    are 24px wide, so matching right edges centers them. Phone has its own
    inset below. */
-.mr-settings-row1 > .mr-settings-delete-btn,
-.mr-settings-row1 > .mr-settings-lock-icon {
+.mr-settings-actions > .mr-settings-delete-btn,
+.mr-settings-actions > .mr-settings-lock-icon {
 	margin-right: 0.6px;
 }
 
@@ -554,9 +556,12 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 	background: transparent;
 }
 
-/* Row removal. Transitions, not keyframes: the row's margin and padding are
-   !important, which keyframes can't override but transitions can. animateOut()
-   pins the measured height inline so the collapse has a start value. */
+/* Row removal. animateOut() pins the measured height in --mr-row-height so the
+   collapse has a start value; height: auto can't transition. */
+.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row--pinned {
+	height: var(--mr-row-height);
+}
+
 .setting-item.mr-settings-marker-row.mr-settings-marker-row--removing {
 	opacity: 0;
 	overflow: hidden;
@@ -576,11 +581,11 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.setting-item.mr-settings-marker-row.mr-settings-marker-row--removing {
-		height: 0 !important;
-		min-height: 0 !important;
-		margin-block: 0 !important;
-		padding-block: 0 !important;
+	.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row.mr-settings-marker-row--removing {
+		height: 0;
+		min-height: 0;
+		margin-block: 0;
+		padding-block: 0;
 		transition-property: opacity, height, margin, padding;
 	}
 
@@ -612,22 +617,21 @@ body.theme-dark[data-markr] .mr-markers-group > .setting-item-heading .setting-i
 }
 
 /* ── Row containers ──────────────────────────────────────────────────────── */
-/* On desktop the rows are transparent — children participate in controlEl's
-   flex layout directly. Order values set the correct visual sequence. */
+/* Row 1 (badge, trigger, label), row 2 (icon picker, swatches, reset) and the
+   action buttons (lock, hotkey, delete). On desktop they sit on one line in
+   DOM order, the actions pushed to the right. Phones lay them out below. */
 
 .mr-settings-row1,
-.mr-settings-row2 {
-	display: contents;
+.mr-settings-row2,
+.mr-settings-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--mr-settings-base-gap);
 }
 
-.mr-settings-row1 > .mr-badge--settings        { order: 1; }
-.mr-settings-row1 > .mr-settings-input--trigger { order: 2; }
-.mr-settings-row1 > .mr-settings-input--label   { order: 3; }
-.mr-settings-row2 > .mr-settings-icon-btn       { order: 4; }
-.mr-settings-row2 > .mr-settings-color-wrap,
-.mr-settings-row2 > .mr-settings-color-reset    { order: 5; }
-.mr-settings-row1 > .mr-settings-lock-icon,
-.mr-settings-row1 > .extra-setting-button       { order: 6; }
+.mr-settings-actions {
+	margin-left: auto;
+}
 
 /* ── Editor inputs ───────────────────────────────────────────────────────── */
 
@@ -972,15 +976,15 @@ button.mr-settings-icon-btn {
 }
 
 /* A setting that belongs to the row above it, like Autocomplete key under its
-   toggle: no divider between them. Declarative items take no class, so a span
-   in the description carries it (settings/index.ts). */
-.mr-settings-tab .setting-item:has(.mr-setting-joined)::before {
+   toggle: no divider between them. Declarative items take no class, so
+   settings/index.ts tags the row when it validates. */
+.mr-settings-tab .setting-item.mr-setting-joined::before {
 	border-top: none;
 }
 
 /* The key row shows its validation error in its description instead
    (settings/index.ts), so the row keeps its height. */
-.mr-settings-tab .setting-item:has(.mr-setting-joined) .setting-item-error {
+.mr-settings-tab .setting-item.mr-setting-joined .setting-item-error {
 	display: none;
 }
 
@@ -989,8 +993,8 @@ button.mr-settings-icon-btn {
 }
 
 /* Red border only, also while focused: no glow, no focus ring on top. */
-.mr-settings-tab .setting-item.is-invalid:has(.mr-setting-joined) input[type="text"],
-.mr-settings-tab .setting-item.is-invalid:has(.mr-setting-joined) input[type="text"]:focus {
+.mr-settings-tab .setting-item.mr-setting-joined.is-invalid input[type="text"],
+.mr-settings-tab .setting-item.mr-setting-joined.is-invalid input[type="text"]:focus {
 	border-color: var(--text-error);
 	box-shadow: none;
 }
@@ -998,7 +1002,7 @@ button.mr-settings-icon-btn {
 /* The autocomplete key is one character (autocompleteKeyError), so the field
    fits one monospace character plus the caret instead of Obsidian's wide
    input. */
-.mr-settings-tab .setting-item:has(.mr-setting-joined) input[type="text"] {
+.mr-settings-tab .setting-item.mr-setting-joined input[type="text"] {
 	box-sizing: border-box;
 	width: calc(3ch + var(--size-4-4) + 2px);
 	font-family: var(--font-monospace);
@@ -1007,12 +1011,12 @@ button.mr-settings-icon-btn {
 
 /* Phones stack text settings in a column with a full-width control. The key
    field is small, so it stays on the right like a toggle. */
-.is-phone .modal .mr-settings-tab .setting-item:has(.mr-setting-joined) {
+.is-phone .modal .mr-settings-tab .setting-item.mr-setting-joined {
 	flex-direction: row;
 	align-items: center;
 }
 
-.is-phone .modal .mr-settings-tab .setting-item:has(.mr-setting-joined) .setting-item-control {
+.is-phone .modal .mr-settings-tab .setting-item.mr-setting-joined .setting-item-control {
 	width: auto;
 	margin-inline-start: auto;
 	justify-content: flex-end;
@@ -1048,7 +1052,7 @@ button.mr-settings-icon-btn {
 
 /* Narrower than Obsidian's 500px, so a long label ends in an ellipsis
    instead of widening the popup. */
-.suggestion-container:has(.mr-suggest-item) {
+.suggestion-container.mr-suggest {
 	max-width: 20rem;
 }
 
@@ -1063,17 +1067,17 @@ button.mr-settings-icon-btn {
 }
 
 /* Footer count ("3 more, type to filter"): quieter than the rows. */
-.suggestion-container:has(.mr-suggest-item) .prompt-instructions {
+.suggestion-container.mr-suggest .prompt-instructions {
 	color: var(--text-faint);
 }
 
-.suggestion-container:has(.mr-suggest-item) .prompt-instruction-command {
+.suggestion-container.mr-suggest .prompt-instruction-command {
 	font-weight: inherit;
 }
 
 /* Obsidian hides suggestion footers on phones, where they list keyboard keys.
    This one is a count, useful on touch too. */
-.is-phone .suggestion-container:has(.mr-suggest-item) .prompt-instructions {
+.is-phone .suggestion-container.mr-suggest .prompt-instructions {
 	display: block;
 }
 
@@ -1097,30 +1101,33 @@ body.is-phone[data-markr] .setting-item.mr-settings-marker-row .setting-item-inf
 body.is-phone[data-markr] .setting-item.mr-settings-marker-row {
 	gap: 0;
 	/* Match the Defaults group card's edge inset instead of desktop's own margin.
-	   !important: must beat the unscoped desktop rule above (also !important —
-	   importance is compared before specificity, so a scoped selector alone isn't enough). */
-	margin-inline: 0 !important;
+	   body.is-phone[data-markr] outranks the desktop rule's selector. */
+	margin-inline: 0;
 	/* var(--input-radius) (44px) reads oversized on a ~90px-tall row — match the
 	   Defaults card's own radius instead. */
 	--mr-row-radius: 30px;
 }
 
-/* Row containers become real flex rows (override display:contents).
-   Row 1 = badge + trigger + label, action button pushed to the far right.
-   Row 2 = icon picker + swatches, indented to align under row 1's trigger. */
-.is-phone .mr-settings-row1,
-.is-phone .mr-settings-row2 {
-	display: flex;
-	align-items: center;
+/* Two lines: row 1 with the action buttons at its far right, then row 2
+   indented to align under row 1's trigger. min-width: 0 lets the label input
+   shrink when a wide badge or trigger would push the row past the card. */
+body.is-phone[data-markr] .setting-item.mr-settings-marker-row .setting-item-control {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
 	gap: var(--mr-settings-base-gap);
 }
 
-/* row1 is otherwise shrink-to-fit, leaving no room for margin-left: auto
-   to push the button into — force it full-width. min-width: 0 lets the label
-   input shrink when a wide badge or trigger would push the row past the card. */
 .is-phone .mr-settings-row1 {
-	flex: 1 1 100%;
+	grid-area: 1 / 1;
 	min-width: 0;
+}
+
+.is-phone .mr-settings-actions {
+	grid-area: 1 / 2;
+}
+
+.is-phone .mr-settings-row2 {
+	grid-area: 2 / 1 / 3 / -1;
 }
 
 /* Matches the row's right inset (lock/delete button) so the badge and the
@@ -1130,9 +1137,8 @@ body.is-phone[data-markr] .setting-item.mr-settings-marker-row {
 	margin-left: 5.4px;
 }
 
-.is-phone .mr-settings-row1 .mr-settings-lock-icon,
-.is-phone .mr-settings-row1 .extra-setting-button {
-	margin-left: auto;
+.is-phone .mr-settings-actions .mr-settings-lock-icon,
+.is-phone .mr-settings-actions .extra-setting-button {
 	/* Aligns the button's right edge with the heading's "+" button — our own
 	   padding-inline-end alone only gets it to ~8px. */
 	margin-right: 9.6px;
@@ -1144,20 +1150,23 @@ body.is-phone[data-markr] .setting-item.mr-settings-marker-row {
 	padding-left: 27.8px;
 }
 
-.is-phone .mr-settings-input--label {
+/* Obsidian gives setting inputs and buttons width: 100%, through
+   .setting-item:not(:is(…)) .setting-item-control button:not(.clickable-icon)
+   and .is-phone .modal .setting-item-control input. These selectors outrank
+   both, so clamp ours. */
+.is-phone .modal .setting-item-control .mr-settings-input--label {
 	flex: 1 1 auto;
 	min-width: 0;
-	width: auto !important;
+	width: auto;
 }
 
-.is-phone .mr-settings-icon-btn {
-	width: 26px !important;
+.is-phone .modal .setting-item .setting-item-control button.mr-settings-icon-btn {
+	width: 26px;
 	flex: 0 0 26px;
 }
 
-/* Obsidian phone CSS forces width:100% on text inputs — clamp ours */
-.is-phone .mr-settings-input--trigger {
-	width: 7.5rem !important;
+.is-phone .modal .setting-item-control .mr-settings-input--trigger {
+	width: 7.5rem;
 	flex: 0 0 7.5rem;
 }
 
