@@ -840,6 +840,13 @@ input.mr-settings-input--color::-moz-color-swatch {
 
 /* ── Icon picker button ──────────────────────────────────────────────────── */
 
+/* Obsidian gives setting buttons width: 100% through
+   .setting-item:not(:is(…)) .setting-item-control button:not(.clickable-icon),
+   which stretched this button in narrow windows. This selector outranks it. */
+.mr-settings-tab .setting-item.mr-settings-marker-row .setting-item-control button.mr-settings-icon-btn {
+	width: 26px;
+}
+
 .mr-settings-icon-btn {
 	display: inline-flex;
 	align-items: center;
