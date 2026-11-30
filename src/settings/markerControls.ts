@@ -14,19 +14,31 @@ import { editMode, type CustomMarkerDraft } from "./markerDraft";
 import { IconPickerModal } from "./markerIconModal";
 import { MAX_TRIGGER_LENGTH, type MarkerDef } from "./types";
 
+/** themeTextColor() for the current settings render; undefined until read. */
+let themeTextCache: string | null | undefined;
+
+/** Call before each settings render, so a theme switch is picked up. */
+export function forgetThemeTextColor(): void {
+	themeTextCache = undefined;
+}
+
 /**
  * The theme's --text-normal as hex, shown in the icon color swatch while the
  * icon follows the theme. The color picker needs hex, so the variable is drawn
  * to a 1px canvas and read back; that also converts oklch and other formats.
  * Null if the canvas is unavailable.
+ *
+ * Read once per render: each read forces a style recalc and a canvas
+ * readback, which cost about 0.5 ms per row with 150 markers.
  */
 function themeTextColor(): string | null {
+	if (themeTextCache !== undefined) return themeTextCache;
 	const ctx = createEl("canvas", { attr: { width: 1, height: 1 } }).getContext("2d");
-	if (!ctx) return null;
+	if (!ctx) return (themeTextCache = null);
 	ctx.fillStyle = getComputedStyle(activeDocument.body).getPropertyValue("--text-normal").trim() || "#000";
 	ctx.fillRect(0, 0, 1, 1);
 	const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
-	return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+	return (themeTextCache = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join(""));
 }
 
 /** Settings chips are a fixed square, so a long custom trigger shows its first
@@ -378,7 +390,7 @@ export function buildMarkerBadge(marker: MarkerDef): HTMLElement {
 		badge.addClass("mr-badge-drawn");
 		badge.appendChild(drawPriorityGlyph(marker.id));
 	} else {
-		applyBadgeContent(badge, marker.icon ?? "", marker.trigger);
+		applyBadgeContent(badge, marker.icon ?? "", chipText(marker.trigger));
 	}
 	return badge;
 }

@@ -23,6 +23,7 @@ Every marker is fully configurable — pick the trigger, label, any built-in Luc
 - **Automatic colors**: the line tint is a soft shade of the icon color, and new markers use your theme's text color until you pick one. Turn off **Automatic background tint** for a neutral grey instead.
 - **Custom icons** (Desktop Only): pick any SVG file from your vault in the icon picker. Icons take the marker's color and follow edits and renames, with scripts and links stripped. On mobile they show when the files sync.
 - **Light and Dark Mode colors**: settings edit the colors of the mode Obsidian is in. Colors you pick in Dark Mode only apply there. Until you pick some, Dark Mode uses your Light Mode colors. The reset button next to the colors removes the line and badge color you picked. The icon color stays. In Dark Mode, line and badge go back to your Light Mode colors.
+- **Autocomplete** (off by default): type `;` right after a list bullet and pick a marker by name, so you don't have to remember triggers. Keep typing to filter. Turn it on with **Autocomplete while typing**, and change the `;` with **Autocomplete key**.
 - **Command palette**: apply, remove, and cycle markers without touching the trigger text, or open the settings
 - **Hotkeys**: assign a shortcut to any custom marker from its settings row
 - **Theme-safe**: no hardcoded colors, works with any theme

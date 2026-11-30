@@ -13,6 +13,15 @@ export function makeTrigger(s: string): Trigger {
 	return s as Trigger;
 }
 
+/** Why an autocomplete key can't be used, or null when it can. */
+export function autocompleteKeyError(s: string): string | null {
+	if (s.length === 0) return "Requires at least one character.";
+	if (/\s/.test(s)) return "Spaces aren't allowed.";
+	// Code points, so a single emoji (two UTF-16 units) still counts as one.
+	if (Array.from(s).length > 1) return "Only one character is allowed.";
+	return null;
+}
+
 export interface ColorPair {
 	/** Band color. Absent means automatic: a pastel of `fg` (theme/autoBand.ts). */
 	readonly bg?: string;
@@ -60,6 +69,9 @@ export interface PluginSettings {
 		readonly showTooltips: boolean;
 		/** Markers without a band color get a pastel of their icon color; off, neutral grey. */
 		readonly autoBandTint: boolean;
+		/** Typing `autocompleteKey` right after a list bullet lists markers. */
+		readonly autocomplete: boolean;
+		readonly autocompleteKey: string;
 	};
 }
 
@@ -108,5 +120,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 		hideMarkerWhenCursorAway: true,
 		showTooltips: false,
 		autoBandTint: true,
+		autocomplete: false,
+		autocompleteKey: ";",
 	},
 };

@@ -148,13 +148,29 @@ let drawCount = 0;
  */
 const shown = new Map<string, Set<WeakRef<HTMLElement>>>();
 
+/**
+ * Drops an element's entry once it is collected. Without this, entries for
+ * discarded elements stayed until their file changed: every settings render
+ * rebuilds each vault-icon row, so the sets grew with each render.
+ */
+const collected = new FinalizationRegistry<{ path: string; ref: WeakRef<HTMLElement> }>(
+	({ path, ref }) => {
+		const refs = shown.get(path);
+		if (!refs) return;
+		refs.delete(ref);
+		if (refs.size === 0) shown.delete(path);
+	},
+);
+
 function track(el: HTMLElement, path: string): void {
 	let refs = shown.get(path);
 	if (!refs) {
 		refs = new Set();
 		shown.set(path, refs);
 	}
-	refs.add(new WeakRef(el));
+	const ref = new WeakRef(el);
+	refs.add(ref);
+	collected.register(el, { path, ref });
 }
 
 /** Elements still showing `path`, dropping the collected and redrawn ones. */

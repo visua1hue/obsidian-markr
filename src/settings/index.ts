@@ -11,9 +11,11 @@ import type MarkrPlugin from "../main";
 import { editMode } from "./markerDraft";
 import { MarkerEditor, customMarkers, priorityMarkers } from "./markerEditor";
 import { openSettingsTab } from "./internals";
-import type { PluginSettings } from "./types";
+import { autocompleteKeyError, type PluginSettings } from "./types";
 
 const MARKERS_GROUP_CLS = "mr-markers-group";
+const JOINED_SETTING_CLS = "mr-setting-joined";
+const AUTOCOMPLETE_KEY_DESC = "Keep typing to filter. Default ;";
 
 export class MarkrSettingTab extends PluginSettingTab {
 	plugin: MarkrPlugin;
@@ -28,6 +30,18 @@ export class MarkrSettingTab extends PluginSettingTab {
 		// Scoping hook for styles.css — containerEl is generic
 		// (.vertical-tab-content) with nothing tab-specific to key off.
 		this.containerEl.addClass("mr-settings-tab");
+		// Leaving the autocomplete key field while it's invalid puts back the
+		// saved key; the invalid text was never saved. Checks the value itself,
+		// not the framework's is-invalid class, which can land after a quick
+		// blur. The input event makes the framework re-validate and clear the error.
+		this.containerEl.addEventListener("focusout", (evt) => {
+			const input = evt.target;
+			if (!(input instanceof HTMLInputElement)) return;
+			if (!input.closest(".setting-item")?.querySelector(`.${JOINED_SETTING_CLS}`)) return;
+			if (autocompleteKeyError(input.value) === null) return;
+			input.value = this.plugin.settings.behavior.autocompleteKey;
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		});
 		// Rows edit the colors of the current mode, so a theme switch while
 		// the tab is open has to redraw them. css-change also fires for snippet
 		// toggles; those leave the mode alone and skip the redraw.
@@ -86,6 +100,10 @@ export class MarkrSettingTab extends PluginSettingTab {
 				return this.plugin.settings.behavior.showTooltips;
 			case "behavior.autoBandTint":
 				return this.plugin.settings.behavior.autoBandTint;
+			case "behavior.autocomplete":
+				return this.plugin.settings.behavior.autocomplete;
+			case "behavior.autocompleteKey":
+				return this.plugin.settings.behavior.autocompleteKey;
 			case "performance.applyInReadingView":
 				return this.plugin.settings.performance.applyInReadingView;
 			default:
@@ -122,6 +140,21 @@ export class MarkrSettingTab extends PluginSettingTab {
 					behavior: { ...settings.behavior, autoBandTint: value as boolean },
 				}));
 				return;
+			case "behavior.autocomplete":
+				await this.plugin.updateSettings((settings: PluginSettings) => ({
+					...settings,
+					behavior: { ...settings.behavior, autocomplete: value as boolean },
+				}));
+				// Re-checks the key row's `disabled` in place. A full update()
+				// re-renders every marker row (about 50 ms with 150 markers).
+				this.refreshDomState();
+				return;
+			case "behavior.autocompleteKey":
+				await this.plugin.updateSettings((settings: PluginSettings) => ({
+					...settings,
+					behavior: { ...settings.behavior, autocompleteKey: value as string },
+				}));
+				return;
 			case "performance.applyInReadingView":
 				await this.plugin.updateSettings((settings: PluginSettings) => ({
 					...settings,
@@ -147,6 +180,25 @@ export class MarkrSettingTab extends PluginSettingTab {
 						control: { type: "toggle", key: "priority.enabled" },
 					},
 					{
+						name: "Automatic background tint",
+						desc: "Tints each marker's background with its icon color, unless it sets its own.",
+						control: { type: "toggle", key: "behavior.autoBandTint" },
+					},
+					{
+						name: "Apply in reading view",
+						desc: "May impact performance. Switch views to apply.",
+						control: {
+							type: "toggle",
+							key: "performance.applyInReadingView",
+						},
+					},
+				],
+			},
+			{
+				type: "group",
+				heading: "Editor",
+				items: [
+					{
 						name: "Reveal trigger at cursor",
 						desc: "Show the raw trigger when the cursor is next to it.",
 						control: {
@@ -160,16 +212,32 @@ export class MarkrSettingTab extends PluginSettingTab {
 						control: { type: "toggle", key: "behavior.showTooltips" },
 					},
 					{
-						name: "Automatic background tint",
-						desc: "Markers without their own background color get a soft shade of their icon color.",
-						control: { type: "toggle", key: "behavior.autoBandTint" },
+						name: "Autocomplete while typing",
+						desc: "Type the key after a list bullet to choose a marker by name.",
+						control: { type: "toggle", key: "behavior.autocomplete" },
 					},
 					{
-						name: "Apply in reading view",
-						desc: "May impact performance. Switch views to apply.",
+						name: "Autocomplete key",
+						// Items take no class, so styles.css finds this row through the
+						// span: no divider above it (it belongs to the toggle) and a field
+						// sized for one character.
+						desc: createFragment((f) => {
+							f.createSpan({
+								cls: JOINED_SETTING_CLS,
+								text: AUTOCOMPLETE_KEY_DESC,
+								attr: { "aria-live": "polite" },
+							});
+						}),
 						control: {
-							type: "toggle",
-							key: "performance.applyInReadingView",
+							type: "text",
+							key: "behavior.autocompleteKey",
+							disabled: () => !this.plugin.settings.behavior.autocomplete,
+							placeholder: ";",
+							validate: (value: string) => {
+								const error = autocompleteKeyError(value);
+								this.showKeyError(error);
+								return error ?? undefined;
+							},
 						},
 					},
 				],
@@ -224,6 +292,18 @@ export class MarkrSettingTab extends PluginSettingTab {
 		}
 
 		return items;
+	}
+
+	/**
+	 * Shows the autocomplete key's validation error in its description, which
+	 * keeps the row's height (styles.css hides Obsidian's error line). Looked
+	 * up on the page: the rendered description is a copy of the definition's.
+	 */
+	private showKeyError(error: string | null): void {
+		const desc = this.containerEl.querySelector<HTMLElement>(`.${JOINED_SETTING_CLS}`);
+		if (!desc) return;
+		desc.setText(error ?? AUTOCOMPLETE_KEY_DESC);
+		desc.toggleClass("mr-setting-error", error !== null);
 	}
 
 	private getScrollContainer(): Element | null {

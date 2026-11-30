@@ -2,7 +2,12 @@ import { App, Notice, Platform, Setting, setIcon } from "obsidian";
 
 import type MarkrPlugin from "../main";
 import { markerCssVars } from "../theme/cssVars";
-import { buildHotkeyButton, buildMarkerBadge, buildRowInputs } from "./markerControls";
+import {
+	buildHotkeyButton,
+	buildMarkerBadge,
+	buildRowInputs,
+	forgetThemeTextColor,
+} from "./markerControls";
 import {
 	DEFAULT_DRAFT,
 	badgeFromDraft,
@@ -91,8 +96,10 @@ export class MarkerEditor {
 		return this.creatorOpen;
 	}
 
+	/** Called at the start of every settings render. */
 	reset(): void {
 		this.creatorRefs = null;
+		forgetThemeTextColor();
 	}
 
 	closeCreator(): void {

@@ -63,11 +63,15 @@ export class Matcher {
 	}
 }
 
+/**
+ * List bullet (or number), its spacing, and an optional task checkbox:
+ * "- ", "* [x] ", "1. ", "2) [ ] ". A marker's trigger starts right after it.
+ */
+export const LIST_PREFIX = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)/;
+
 /** Returns marker match for a list-item line, or null. */
 export function matchListLine(text: string, matcher: Matcher): (MatchResult & { contentStart: number }) | null {
-	// List marker (bullet or numbered), with optional task checkbox:
-	// "- ", "* [x] ", "1. ", "2) [ ] ", etc.
-	const m = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)/.exec(text);
+	const m = LIST_PREFIX.exec(text);
 	if (!m) return null;
 	const contentStart = m[0].length;
 	const firstChar = text[contentStart];

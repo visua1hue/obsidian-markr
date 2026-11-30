@@ -1,8 +1,6 @@
 import { type Editor, Plugin } from "obsidian";
 import type { MarkerDef, PluginSettings } from "./settings/types";
-import { Matcher, matchListLine } from "./editor/matcher";
-
-const LIST_PREFIX = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)/;
+import { LIST_PREFIX, Matcher, matchListLine } from "./editor/matcher";
 const PRIORITY_ORDER = ["p1", "p2", "p3"] as const;
 
 interface LineParts {
@@ -34,7 +32,7 @@ function parseLine(text: string, matcher: Matcher): LineParts | null {
  * in the body. Uses replaceRange on just the changed range so CM6 keeps
  * the cursor stable when it's outside that range.
  */
-function rewriteTriggerRegion(
+export function rewriteTriggerRegion(
 	editor: Editor,
 	lineNum: number,
 	oldPrefix: string,
