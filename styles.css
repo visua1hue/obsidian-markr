@@ -404,9 +404,11 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 
 /* Escape in a row control focuses the row itself. Obsidian's :focus-visible ring
    (and themes overriding .setting-item:focus-visible) use a fixed radius — keep ours.
-   The tab and group classes outrank a theme's two-part selector. */
+   The one !important in this file, on purpose: themes and snippets set
+   `.setting-item:focus-visible { border-radius: … !important }`, which only
+   another !important beats. Without it the row's corners change on focus. */
 .mr-settings-tab .setting-group .setting-item.mr-settings-marker-row:focus-visible {
-	border-radius: var(--mr-row-radius);
+	border-radius: var(--mr-row-radius) !important;
 }
 
 .setting-item.mr-settings-marker-row:focus-visible::after {
