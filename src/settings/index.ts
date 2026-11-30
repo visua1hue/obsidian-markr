@@ -167,6 +167,25 @@ export class MarkrSettingTab extends PluginSettingTab {
 						control: { type: "toggle", key: "priority.enabled" },
 					},
 					{
+						name: "Automatic background tint",
+						desc: "Tints each marker's background with its icon color, unless it sets its own.",
+						control: { type: "toggle", key: "behavior.autoBandTint" },
+					},
+					{
+						name: "Apply in reading view",
+						desc: "May impact performance. Switch views to apply.",
+						control: {
+							type: "toggle",
+							key: "performance.applyInReadingView",
+						},
+					},
+				],
+			},
+			{
+				type: "group",
+				heading: "Editor",
+				items: [
+					{
 						name: "Reveal trigger at cursor",
 						desc: "Show the raw trigger when the cursor is next to it.",
 						control: {
@@ -198,19 +217,6 @@ export class MarkrSettingTab extends PluginSettingTab {
 							disabled: () => !this.plugin.settings.behavior.autocomplete,
 							placeholder: ";",
 							validate: (value: string) => autocompleteKeyError(value) ?? undefined,
-						},
-					},
-					{
-						name: "Automatic background tint",
-						desc: "Markers without their own background color get a soft shade of their icon color.",
-						control: { type: "toggle", key: "behavior.autoBandTint" },
-					},
-					{
-						name: "Apply in reading view",
-						desc: "May impact performance. Switch views to apply.",
-						control: {
-							type: "toggle",
-							key: "performance.applyInReadingView",
 						},
 					},
 				],
