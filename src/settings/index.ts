@@ -14,7 +14,10 @@ import { openSettingsTab } from "./internals";
 import { autocompleteKeyError, type PluginSettings } from "./types";
 
 const MARKERS_GROUP_CLS = "mr-markers-group";
-const JOINED_SETTING_CLS = "mr-setting-joined";
+/** On the Autocomplete key row: no divider above it, a one-character field. */
+const KEY_ROW_CLS = "mr-setting-joined";
+/** The key row's description, which shows its validation error in place. */
+const KEY_DESC_CLS = "mr-autocomplete-key-desc";
 const AUTOCOMPLETE_KEY_DESC = "Keep typing to filter. Default ;";
 
 export class MarkrSettingTab extends PluginSettingTab {
@@ -37,7 +40,7 @@ export class MarkrSettingTab extends PluginSettingTab {
 		this.containerEl.addEventListener("focusout", (evt) => {
 			const input = evt.target;
 			if (!(input instanceof HTMLInputElement)) return;
-			if (!input.closest(".setting-item")?.querySelector(`.${JOINED_SETTING_CLS}`)) return;
+			if (!input.closest(`.${KEY_ROW_CLS}`)) return;
 			if (autocompleteKeyError(input.value) === null) return;
 			input.value = this.plugin.settings.behavior.autocompleteKey;
 			input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -218,12 +221,11 @@ export class MarkrSettingTab extends PluginSettingTab {
 					},
 					{
 						name: "Autocomplete key",
-						// Items take no class, so styles.css finds this row through the
-						// span: no divider above it (it belongs to the toggle) and a field
-						// sized for one character.
+						// Items take no class; showKeyError() tags the row through this
+						// span, since validate runs on every mount.
 						desc: createFragment((f) => {
 							f.createSpan({
-								cls: JOINED_SETTING_CLS,
+								cls: KEY_DESC_CLS,
 								text: AUTOCOMPLETE_KEY_DESC,
 								attr: { "aria-live": "polite" },
 							});
@@ -296,12 +298,14 @@ export class MarkrSettingTab extends PluginSettingTab {
 
 	/**
 	 * Shows the autocomplete key's validation error in its description, which
-	 * keeps the row's height (styles.css hides Obsidian's error line). Looked
-	 * up on the page: the rendered description is a copy of the definition's.
+	 * keeps the row's height (styles.css hides Obsidian's error line), and tags
+	 * the row for styles.css. Looked up on the page: the rendered description
+	 * is a copy of the definition's.
 	 */
 	private showKeyError(error: string | null): void {
-		const desc = this.containerEl.querySelector<HTMLElement>(`.${JOINED_SETTING_CLS}`);
+		const desc = this.containerEl.querySelector<HTMLElement>(`.${KEY_DESC_CLS}`);
 		if (!desc) return;
+		desc.closest(".setting-item")?.addClass(KEY_ROW_CLS);
 		desc.setText(error ?? AUTOCOMPLETE_KEY_DESC);
 		desc.toggleClass("mr-setting-error", error !== null);
 	}

@@ -60,8 +60,10 @@ function animateOut(
 	onDone: () => void,
 ): void {
 	// height: auto can't transition, so pin the measured height first; the
-	// second read commits it before the class starts the collapse.
-	el.setCssProps({ height: `${el.offsetHeight}px` });
+	// second read commits it before the class starts the collapse. A variable,
+	// not an inline height, so the collapse rule wins without !important.
+	el.setCssProps({ "--mr-row-height": `${el.offsetHeight}px` });
+	el.addClass("mr-settings-marker-row--pinned");
 	void el.offsetHeight;
 	el.addClass(cls);
 	let done = false;
@@ -140,7 +142,7 @@ export class MarkerEditor {
 		setting.settingEl.addClass("mr-colorized");
 
 		const draft = draftFromPriority(marker, editMode());
-		const { row1 } = buildRowInputs(this.app, setting.controlEl, draft, {
+		const { row1, actions } = buildRowInputs(this.app, setting.controlEl, draft, {
 			disabled: true,
 			badgeEl: null,
 			onBlur: () => {},
@@ -149,7 +151,7 @@ export class MarkerEditor {
 		// Badge goes to row1 directly (skip updatePreview to preserve split-color dark mode)
 		row1.prepend(buildMarkerBadge(marker));
 
-		const lockEl = row1.createSpan({
+		const lockEl = actions.createSpan({
 			cls: "mr-settings-lock-icon",
 			attr: { "aria-label": "Built-in marker", "data-tooltip-position": "top" },
 		});
@@ -173,7 +175,7 @@ export class MarkerEditor {
 		const badgeEl = buildMarkerBadge(marker);
 		const draft = draftFromMarker(marker, editMode());
 
-		const { row1 } = buildRowInputs(this.app, setting.controlEl, draft, {
+		const { actions } = buildRowInputs(this.app, setting.controlEl, draft, {
 			disabled: false,
 			badgeEl,
 			rowEl: setting.settingEl,
@@ -182,13 +184,13 @@ export class MarkerEditor {
 
 		// Phones rarely have a keyboard to press a hotkey with.
 		if (!Platform.isPhone) {
-			buildHotkeyButton(this.app, row1, this.plugin.manifest.id, marker, () =>
+			buildHotkeyButton(this.app, actions, this.plugin.manifest.id, marker, () =>
 				customMarkers(this.plugin.settings.markers).find((m) => m.id === marker.id)
 					?.label ?? marker.label,
 			);
 		}
 
-		const deleteBtn = row1.createEl("button", {
+		const deleteBtn = actions.createEl("button", {
 			cls: "clickable-icon extra-setting-button mr-settings-delete-btn",
 			attr: { type: "button" },
 		});
@@ -233,7 +235,7 @@ export class MarkerEditor {
 		// A new marker's colors are its base for both modes, whichever mode it
 		// is created in; only existing markers get dark-only picks.
 		this.creatorDraft.mode = "light";
-		const { row1 } = buildRowInputs(this.app, setting.controlEl, this.creatorDraft, {
+		const { actions } = buildRowInputs(this.app, setting.controlEl, this.creatorDraft, {
 			disabled: false,
 			badgeEl,
 			rowEl: setting.settingEl,
@@ -241,7 +243,7 @@ export class MarkerEditor {
 			autofocus: true,
 		});
 
-		const cancelBtn = row1.createEl("button", {
+		const cancelBtn = actions.createEl("button", {
 			cls: "clickable-icon extra-setting-button mr-settings-delete-btn",
 			attr: { type: "button" },
 		});

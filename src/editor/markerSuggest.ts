@@ -77,6 +77,9 @@ export class MarkerSuggest extends EditorSuggest<MarkerDef> {
 
 	renderSuggestion(def: MarkerDef, el: HTMLElement): void {
 		el.addClass("mod-complex", "mr-suggest-item");
+		// Scopes the popup's styles (width, footer) without a :has selector.
+		// The container only ever holds this list's rows.
+		el.closest(".suggestion-container")?.addClass("mr-suggest");
 		el.toggleClass("mr-suggest-item--faded", def === this.fadedRow);
 		el.appendChild(buildMarkerBadge(def));
 		el.createDiv({ cls: "suggestion-content" }).createDiv({
