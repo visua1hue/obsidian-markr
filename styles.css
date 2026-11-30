@@ -397,18 +397,20 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 	border: none;
 	--mr-row-radius: calc(var(--input-radius) * 2);
 	border-radius: var(--mr-row-radius);
-	background: var(--background-secondary);
+	/* A variable, so the focus rule below can put the same color back. */
+	--mr-row-bg: var(--background-secondary);
+	background: var(--mr-row-bg);
 	box-shadow: 0 1px 0
 		color-mix(in srgb, var(--background-primary) 65%, transparent);
 }
 
-/* Escape in a row control focuses the row itself. Obsidian's :focus-visible ring
-   (and themes overriding .setting-item:focus-visible) use a fixed radius — keep ours.
-   The one !important in this file, on purpose: themes and snippets set
-   `.setting-item:focus-visible { border-radius: … !important }`, which only
-   another !important beats. Without it the row's corners change on focus. */
+/* Escape in a row control focuses the row itself. Themes and snippets restyle
+   .setting-item:focus-visible with !important (a fixed radius, a darker
+   background), and only !important beats that. These are the file's only two,
+   on purpose: without them the focused row loses its corners and its tint. */
 .mr-settings-tab .setting-group .setting-item.mr-settings-marker-row:focus-visible {
 	border-radius: var(--mr-row-radius) !important;
+	background: var(--mr-row-bg) !important;
 }
 
 .setting-item.mr-settings-marker-row:focus-visible::after {
@@ -421,7 +423,7 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 }
 
 .mr-settings-tab .setting-group .setting-item.mr-settings-marker-row.mr-colorized {
-	background: color-mix(
+	--mr-row-bg: color-mix(
 		in oklch,
 		var(--mr-marker-bg, transparent) var(--mr-tint, 28%),
 		transparent
