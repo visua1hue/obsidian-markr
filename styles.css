@@ -978,6 +978,23 @@ button.mr-settings-icon-btn {
 	border-top: none;
 }
 
+/* The key row shows its validation error in its description instead
+   (settings/index.ts), so the row keeps its height. */
+.mr-settings-tab .setting-item:has(.mr-setting-joined) .setting-item-error {
+	display: none;
+}
+
+.mr-settings-tab .mr-setting-error {
+	color: var(--text-error);
+}
+
+/* Red border only, also while focused: no glow, no focus ring on top. */
+.mr-settings-tab .setting-item.is-invalid:has(.mr-setting-joined) input[type="text"],
+.mr-settings-tab .setting-item.is-invalid:has(.mr-setting-joined) input[type="text"]:focus {
+	border-color: var(--text-error);
+	box-shadow: none;
+}
+
 /* The autocomplete key is one character (autocompleteKeyError), so the field
    fits one monospace character plus the caret instead of Obsidian's wide
    input. */

@@ -15,6 +15,7 @@ import { autocompleteKeyError, type PluginSettings } from "./types";
 
 const MARKERS_GROUP_CLS = "mr-markers-group";
 const JOINED_SETTING_CLS = "mr-setting-joined";
+const AUTOCOMPLETE_KEY_DESC = "Keep typing to filter. Default ;";
 
 export class MarkrSettingTab extends PluginSettingTab {
 	plugin: MarkrPlugin;
@@ -29,6 +30,18 @@ export class MarkrSettingTab extends PluginSettingTab {
 		// Scoping hook for styles.css — containerEl is generic
 		// (.vertical-tab-content) with nothing tab-specific to key off.
 		this.containerEl.addClass("mr-settings-tab");
+		// Leaving the autocomplete key field while it's invalid puts back the
+		// saved key; the invalid text was never saved. Checks the value itself,
+		// not the framework's is-invalid class, which can land after a quick
+		// blur. The input event makes the framework re-validate and clear the error.
+		this.containerEl.addEventListener("focusout", (evt) => {
+			const input = evt.target;
+			if (!(input instanceof HTMLInputElement)) return;
+			if (!input.closest(".setting-item")?.querySelector(`.${JOINED_SETTING_CLS}`)) return;
+			if (autocompleteKeyError(input.value) === null) return;
+			input.value = this.plugin.settings.behavior.autocompleteKey;
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		});
 		// Rows edit the colors of the current mode, so a theme switch while
 		// the tab is open has to redraw them. css-change also fires for snippet
 		// toggles; those leave the mode alone and skip the redraw.
@@ -209,14 +222,22 @@ export class MarkrSettingTab extends PluginSettingTab {
 						// span: no divider above it (it belongs to the toggle) and a field
 						// sized for one character.
 						desc: createFragment((f) => {
-							f.createSpan({ cls: JOINED_SETTING_CLS, text: "Keep typing to filter. Default ;" });
+							f.createSpan({
+								cls: JOINED_SETTING_CLS,
+								text: AUTOCOMPLETE_KEY_DESC,
+								attr: { "aria-live": "polite" },
+							});
 						}),
 						control: {
 							type: "text",
 							key: "behavior.autocompleteKey",
 							disabled: () => !this.plugin.settings.behavior.autocomplete,
 							placeholder: ";",
-							validate: (value: string) => autocompleteKeyError(value) ?? undefined,
+							validate: (value: string) => {
+								const error = autocompleteKeyError(value);
+								this.showKeyError(error);
+								return error ?? undefined;
+							},
 						},
 					},
 				],
@@ -271,6 +292,18 @@ export class MarkrSettingTab extends PluginSettingTab {
 		}
 
 		return items;
+	}
+
+	/**
+	 * Shows the autocomplete key's validation error in its description, which
+	 * keeps the row's height (styles.css hides Obsidian's error line). Looked
+	 * up on the page: the rendered description is a copy of the definition's.
+	 */
+	private showKeyError(error: string | null): void {
+		const desc = this.containerEl.querySelector<HTMLElement>(`.${JOINED_SETTING_CLS}`);
+		if (!desc) return;
+		desc.setText(error ?? AUTOCOMPLETE_KEY_DESC);
+		desc.toggleClass("mr-setting-error", error !== null);
 	}
 
 	private getScrollContainer(): Element | null {
