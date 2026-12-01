@@ -405,13 +405,12 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 		color-mix(in srgb, var(--background-primary) 65%, transparent);
 }
 
-/* Escape in a row control focuses the row itself. Themes and snippets restyle
-   .setting-item:focus-visible with !important (a fixed radius, a darker
-   background), and only !important beats that. These are the file's only two,
-   on purpose: without them the focused row loses its corners and its tint. */
+/* Escape in a row control focuses the row itself. Obsidian restyles
+   .setting-item:focus-visible; this keeps the row's corners and color. A
+   snippet that sets them with !important still wins. */
 #markr-settings .setting-item.mr-settings-marker-row:focus-visible {
-	border-radius: var(--mr-row-radius) !important;
-	background: var(--mr-row-bg) !important;
+	border-radius: var(--mr-row-radius);
+	background: var(--mr-row-bg);
 }
 
 .setting-item.mr-settings-marker-row:focus-visible::after {
