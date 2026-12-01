@@ -372,7 +372,7 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 
 /* Obsidian's card bg is redundant once rows carry their own background —
    scoped to markr's tab and just the marker group; Defaults keeps it. */
-.mr-settings-tab .mr-markers-group > .setting-items {
+#markr-settings .mr-markers-group > .setting-items {
 	background: none;
 }
 
@@ -380,10 +380,11 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 	margin-top: 0.5rem;
 }
 
-/* Obsidian's .setting-group styles rows as one connected card with
-   .setting-group .setting-item:not(.setting-item-heading); the tab and group
-   classes here outrank it. */
-.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row {
+/* Settings rules are scoped by the tab's id (settings/index.ts). The id
+   outranks Obsidian's .setting-group .setting-item:not(.setting-item-heading),
+   which styles rows as one connected card, and theme selectors built from
+   classes only, such as ITS Theme's striped even rows. */
+#markr-settings .setting-item.mr-settings-marker-row {
 	overflow: visible;
 	box-sizing: border-box;
 	display: flex;
@@ -408,7 +409,7 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
    .setting-item:focus-visible with !important (a fixed radius, a darker
    background), and only !important beats that. These are the file's only two,
    on purpose: without them the focused row loses its corners and its tint. */
-.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row:focus-visible {
+#markr-settings .setting-item.mr-settings-marker-row:focus-visible {
 	border-radius: var(--mr-row-radius) !important;
 	background: var(--mr-row-bg) !important;
 }
@@ -418,11 +419,11 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 }
 
 /* Kills Obsidian's connected-card ::before divider — misaligned without our border. */
-.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row::before {
+#markr-settings .setting-item.mr-settings-marker-row::before {
 	content: none;
 }
 
-.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row.mr-colorized {
+#markr-settings .setting-item.mr-settings-marker-row.mr-colorized {
 	--mr-row-bg: color-mix(
 		in oklch,
 		var(--mr-marker-bg, transparent) var(--mr-tint, 28%),
@@ -562,7 +563,7 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 
 /* Row removal. animateOut() pins the measured height in --mr-row-height so the
    collapse has a start value; height: auto can't transition. */
-.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row--pinned {
+#markr-settings .setting-item.mr-settings-marker-row--pinned {
 	height: var(--mr-row-height);
 }
 
@@ -585,7 +586,7 @@ body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .ext
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.mr-settings-tab .setting-group .setting-item.mr-settings-marker-row.mr-settings-marker-row--removing {
+	#markr-settings .setting-item.mr-settings-marker-row.mr-settings-marker-row--removing {
 		height: 0;
 		min-height: 0;
 		margin-block: 0;
@@ -847,7 +848,7 @@ input.mr-settings-input--color::-moz-color-swatch {
 /* Obsidian gives setting buttons width: 100% through
    .setting-item:not(:is(…)) .setting-item-control button:not(.clickable-icon),
    which stretched this button in narrow windows. This selector outranks it. */
-.mr-settings-tab .setting-item.mr-settings-marker-row .setting-item-control button.mr-settings-icon-btn {
+#markr-settings .setting-item.mr-settings-marker-row .setting-item-control button.mr-settings-icon-btn {
 	width: 26px;
 }
 
@@ -970,18 +971,18 @@ button.mr-settings-icon-btn {
    Autocomplete key reads as off while its toggle is. The fade sits on the info
    and control boxes, which persist across toggles; Obsidian replaces the input
    itself, so a fade on it would snap back. */
-.mr-settings-tab .setting-item.is-disabled .setting-item-info,
-.mr-settings-tab .setting-item.is-disabled .setting-item-control {
+#markr-settings .setting-item.is-disabled .setting-item-info,
+#markr-settings .setting-item.is-disabled .setting-item-control {
 	opacity: 0.5;
 }
 
-.mr-settings-tab .setting-item.is-disabled .setting-item-control input:disabled {
+#markr-settings .setting-item.is-disabled .setting-item-control input:disabled {
 	opacity: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.mr-settings-tab .setting-item .setting-item-info,
-	.mr-settings-tab .setting-item .setting-item-control {
+	#markr-settings .setting-item .setting-item-info,
+	#markr-settings .setting-item .setting-item-control {
 		transition: opacity var(--mr-dur-base) var(--mr-ease-standard);
 	}
 }
@@ -989,23 +990,23 @@ button.mr-settings-icon-btn {
 /* A setting that belongs to the row above it, like Autocomplete key under its
    toggle: no divider between them. Declarative items take no class, so
    settings/index.ts tags the row when it validates. */
-.mr-settings-tab .setting-item.mr-setting-joined::before {
+#markr-settings .setting-item.mr-setting-joined::before {
 	border-top: none;
 }
 
 /* The key row shows its validation error in its description instead
    (settings/index.ts), so the row keeps its height. */
-.mr-settings-tab .setting-item.mr-setting-joined .setting-item-error {
+#markr-settings .setting-item.mr-setting-joined .setting-item-error {
 	display: none;
 }
 
-.mr-settings-tab .mr-setting-error {
+#markr-settings .mr-setting-error {
 	color: var(--text-error);
 }
 
 /* Red border only, also while focused: no glow, no focus ring on top. */
-.mr-settings-tab .setting-item.mr-setting-joined.is-invalid input[type="text"],
-.mr-settings-tab .setting-item.mr-setting-joined.is-invalid input[type="text"]:focus {
+#markr-settings .setting-item.mr-setting-joined.is-invalid input[type="text"],
+#markr-settings .setting-item.mr-setting-joined.is-invalid input[type="text"]:focus {
 	border-color: var(--text-error);
 	box-shadow: none;
 }
@@ -1013,7 +1014,7 @@ button.mr-settings-icon-btn {
 /* The autocomplete key is one character (autocompleteKeyError), so the field
    fits one monospace character plus the caret instead of Obsidian's wide
    input. */
-.mr-settings-tab .setting-item.mr-setting-joined input[type="text"] {
+#markr-settings .setting-item.mr-setting-joined input[type="text"] {
 	box-sizing: border-box;
 	width: calc(3ch + var(--size-4-4) + 2px);
 	font-family: var(--font-monospace);
@@ -1022,12 +1023,12 @@ button.mr-settings-icon-btn {
 
 /* Phones stack text settings in a column with a full-width control. The key
    field is small, so it stays on the right like a toggle. */
-.is-phone .modal .mr-settings-tab .setting-item.mr-setting-joined {
+.is-phone .modal #markr-settings .setting-item.mr-setting-joined {
 	flex-direction: row;
 	align-items: center;
 }
 
-.is-phone .modal .mr-settings-tab .setting-item.mr-setting-joined .setting-item-control {
+.is-phone .modal #markr-settings .setting-item.mr-setting-joined .setting-item-control {
 	width: auto;
 	margin-inline-start: auto;
 	justify-content: flex-end;
@@ -1109,10 +1110,10 @@ body.is-phone[data-markr] .setting-item.mr-settings-marker-row .setting-item-inf
 }
 
 /* Obsidian phone CSS sets gap:var(--size-4-4) on all .setting-item — zero it for our rows */
-body.is-phone[data-markr] .setting-item.mr-settings-marker-row {
+body.is-phone #markr-settings .setting-item.mr-settings-marker-row {
 	gap: 0;
 	/* Match the Defaults group card's edge inset instead of desktop's own margin.
-	   body.is-phone[data-markr] outranks the desktop rule's selector. */
+	   body.is-phone outranks the desktop rule's selector. */
 	margin-inline: 0;
 	/* var(--input-radius) (44px) reads oversized on a ~90px-tall row — match the
 	   Defaults card's own radius instead. */

@@ -30,9 +30,9 @@ export class MarkrSettingTab extends PluginSettingTab {
 		this.editor = new MarkerEditor(app, plugin, () =>
 			this.redisplayPreservingScroll(),
 		);
-		// Scoping hook for styles.css — containerEl is generic
-		// (.vertical-tab-content) with nothing tab-specific to key off.
-		this.containerEl.addClass("mr-settings-tab");
+		// Scope for styles.css. containerEl is a generic .vertical-tab-content,
+		// and an id outranks theme rules for .setting-item built from classes.
+		this.containerEl.id = "markr-settings";
 		// Leaving the autocomplete key field while it's invalid puts back the
 		// saved key; the invalid text was never saved. Checks the value itself,
 		// not the framework's is-invalid class, which can land after a quick
