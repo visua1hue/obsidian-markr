@@ -82,12 +82,6 @@ li[data-mr-row="task"]:not(.mr-rv-li) > p:first-of-type::after {
 	z-index: -1;
 }
 
-/* Editor line owns its box — CM6 measures it, so vertical margin is safe here
-   and gives the gap between consecutive marked lines. */
-.cm-line.mr-line {
-	margin-block: 2px;
-}
-
 /* Reading-view row — layout-neutral per the invariant above. Carries the band
    for loose-list items (where the row is inside a lead <p>, and putting the
    tint on the <li> would bleed into continuation paragraphs). For tight lists
