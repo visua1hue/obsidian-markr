@@ -1,4 +1,4 @@
-import { Notice } from "obsidian";
+import { NOTICES, notify } from "../notices";
 
 import type { ThemeMode } from "../theme/autoBand";
 import {
@@ -86,13 +86,13 @@ export function parseDraft(
 	try {
 		trigger = makeTrigger(triggerText);
 	} catch (e) {
-		new Notice(e instanceof Error ? e.message : "Invalid trigger.");
+		notify(e instanceof Error ? e.message : String(e));
 		draft.invalidTrigger = true;
 		return null;
 	}
 
 	if (!label) {
-		new Notice("Label is required.");
+		notify(NOTICES.labelRequired);
 		draft.invalidLabel = true;
 		return null;
 	}

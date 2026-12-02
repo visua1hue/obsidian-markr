@@ -1094,14 +1094,10 @@ button.mr-settings-icon-btn {
 	border-top: none;
 }
 
-/* The key row shows its validation error in its description instead
-   (settings/index.ts), so the row keeps its height. */
+/* The key row's error shows as a notice when the field is left
+   (settings/index.ts), so the row keeps its height while typing. */
 #markr-settings .setting-item.mr-setting-joined .setting-item-error {
 	display: none;
-}
-
-#markr-settings .mr-setting-error {
-	color: var(--text-error);
 }
 
 /* Red border only, also while focused: no glow, no focus ring on top. */
