@@ -42,6 +42,12 @@ Each marker is fully configurable. Set its trigger, label, icon (built-in [Lucid
 
 ## Install
 
+**Obsidian Community:**
+
+1. Open [Markr on Obsidian Community](https://community.obsidian.md/plugins/markr).
+2. Select **Add to Obsidian**. Obsidian opens on Markr's plugin page.
+3. Install and enable Markr.
+
 **Community Plugins Store:**
 
 1. Open **Settings → Community plugins → Browse**.
