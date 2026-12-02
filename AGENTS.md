@@ -5,7 +5,11 @@
 - Target: Obsidian Community Plugin (TypeScript → bundled JavaScript).
 - Entry point: `main.ts` compiled to `main.js` and loaded by Obsidian.
 - Required release artifacts: `main.js`, `manifest.json`, and optional `styles.css`.
-- Markr's design decisions and constraints: `docs/architecture.md`. Read it before changing rendering, matching, or commands.
+- Markr's plugin docs:
+  - `docs/architecture.md`: design decisions and constraints. Read it before changing rendering, matching, settings, or commands.
+  - `docs/upgrade-cases.md`: upgrade checks for how marker colors are stored, read, or reset.
+  - `docs/preview-images.md`: how the README images are made.
+  - `docs/release.md`: how to release.
 
 ## Environment & tooling
 
@@ -69,13 +73,13 @@ npm run build
 
 ## Manifest rules (`manifest.json`)
 
-- Must include (non-exhaustive):  
-  - `id` (plugin ID; for local dev it should match the folder name)  
-  - `name`  
-  - `version` (Semantic Versioning `x.y.z`)  
-  - `minAppVersion`  
-  - `description`  
-  - `isDesktopOnly` (boolean)  
+- Must include (non-exhaustive):
+  - `id` (plugin ID; for local dev it should match the folder name)
+  - `name`
+  - `version` (Semantic Versioning `x.y.z`)
+  - `minAppVersion`
+  - `description`
+  - `isDesktopOnly` (boolean)
   - Optional: `author`, `authorUrl`, `fundingUrl` (string or map)
 - Never change `id` after release. Treat it as stable API.
 - Keep `minAppVersion` accurate when using newer APIs.
@@ -102,28 +106,7 @@ npm run build
 
 ## Versioning & releases
 
-Use the npm version script — it handles everything in one command:
-
-```bash
-npm run build          # build first
-git add .              # stage all changes
-git commit -m "..."    # commit
-npm version patch      # bump, tag, push → release workflow fires
-```
-
-**Version types (SemVer):**
-- `npm version patch` — bug fixes, no new features (0.1.1 → 0.1.2)
-- `npm version minor` — new backwards-compatible features (0.1.1 → 0.2.0)
-- `npm version major` — breaking changes (0.1.1 → 1.0.0)
-
-**What `npm version` does automatically:**
-1. Bumps `package.json` version
-2. Runs `version-bump.mjs` → updates `manifest.json` + `versions.json`
-3. Stages those files and creates a git commit
-4. Creates a matching git tag (no leading `v`)
-5. `postversion` pushes the commit + tag → GitHub release workflow fires
-
-**Release artifacts** attached automatically by the workflow: `main.js`, `manifest.json`, `styles.css`.
+Follow `docs/release.md`: the checks before a release, `npm version`, the release notes format, and the checks after.
 
 ## Security, privacy, and compliance
 
@@ -261,7 +244,7 @@ this.registerInterval(window.setInterval(() => { /* ... */ }, 1000));
 
 ## Troubleshooting
 
-- Plugin doesn't load after build: ensure `main.js` and `manifest.json` are at the top level of the plugin folder under `<Vault>/.obsidian/plugins/<plugin-id>/`. 
+- Plugin doesn't load after build: ensure `main.js` and `manifest.json` are at the top level of the plugin folder under `<Vault>/.obsidian/plugins/<plugin-id>/`.
 - Build issues: if `main.js` is missing, run `npm run build` or `npm run dev` to compile your TypeScript source code.
 - Commands not appearing: verify `addCommand` runs after `onload` and IDs are unique.
 - Settings not persisting: ensure `loadData`/`saveData` are awaited and you re-render the UI after changes.
