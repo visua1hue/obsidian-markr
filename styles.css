@@ -365,20 +365,39 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 /* ── Settings UI ─────────────────────────────────────────────────────────── */
 
 /* Obsidian's card bg is redundant once rows carry their own background —
-   scoped to markr's tab and just the marker group; Defaults keeps it. */
+   scoped to markr's tab and just the marker group; Defaults keeps it. The
+   card's border goes too: themes that set --setting-items-border-width would
+   otherwise box the built-in and custom rows apart, and box nothing while
+   priority markers are off. */
 #markr-settings .mr-markers-group > .setting-items {
 	background: none;
+	border: none;
 }
 
 .setting-item-heading + .setting-item.mr-settings-marker-row {
 	margin-top: 0.5rem;
 }
 
+/* The custom marker list and the creator are groups of their own below the
+   built-in rows (settings/index.ts). No gap and no card, so all marker rows
+   read as one group. */
+#markr-settings .mr-markers-continued {
+	margin-top: 0;
+}
+
+#markr-settings .mr-markers-continued > .setting-items {
+	background: none;
+	border: none;
+}
+
 /* Settings rules are scoped by the tab's id (settings/index.ts). The id
    outranks Obsidian's .setting-group .setting-item:not(.setting-item-heading),
    which styles rows as one connected card, and theme selectors built from
-   classes only, such as ITS Theme's striped even rows. */
-#markr-settings .setting-item.mr-settings-marker-row {
+   classes only, such as ITS Theme's striped even rows. While a custom row is
+   dragged, Obsidian draws a copy of it in .drag-reorder-ghost on <body>,
+   outside the tab, so the row rules list that copy as well. */
+#markr-settings .setting-item.mr-settings-marker-row,
+.drag-reorder-ghost > .setting-item.mr-settings-marker-row {
 	overflow: visible;
 	box-sizing: border-box;
 	display: flex;
@@ -412,11 +431,13 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 }
 
 /* Kills Obsidian's connected-card ::before divider — misaligned without our border. */
-#markr-settings .setting-item.mr-settings-marker-row::before {
+#markr-settings .setting-item.mr-settings-marker-row::before,
+.drag-reorder-ghost > .setting-item.mr-settings-marker-row::before {
 	content: none;
 }
 
-#markr-settings .setting-item.mr-settings-marker-row.mr-colorized {
+#markr-settings .setting-item.mr-settings-marker-row.mr-colorized,
+.drag-reorder-ghost > .setting-item.mr-settings-marker-row.mr-colorized {
 	--mr-row-bg: color-mix(
 		in oklch,
 		var(--mr-marker-bg, transparent) var(--mr-tint, 28%),
@@ -429,9 +450,33 @@ li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 	);
 }
 
+/* The dragged copy sits at the row's position with no margin around it. Its
+   tint is see-through, so it gets the settings background under it to keep
+   the rows it passes from showing through, and Obsidian's lifted shadow. */
+.drag-reorder-ghost > .setting-item.mr-settings-marker-row {
+	margin: 0;
+	background-color: var(--background-primary);
+	background-image: linear-gradient(var(--mr-row-bg), var(--mr-row-bg));
+	box-shadow: var(--drag-item-shadow);
+}
+
+/* On drop, Obsidian fades the copy's background out as it settles. The row
+   under it is hidden until the copy is gone, so the background stays and only
+   the shadow goes back to the row's own. */
+.drag-reorder-ghost.is-settling > .setting-item.mr-settings-marker-row {
+	box-shadow: 0 1px 0
+		color-mix(in srgb, var(--background-primary) 65%, transparent);
+}
+
 
 body[data-markr] .setting-item.mr-settings-marker-row .setting-item-info {
 	/* always empty (nameEl/descEl cleared); zero size alone still ate a `gap` unit */
+	display: none;
+}
+
+/* Obsidian gives list rows an icon slot, hidden in the list because no row
+   has an icon. The dragged copy is outside the list, so hide it on the row. */
+body[data-markr] .setting-item.mr-settings-marker-row .setting-item-icon {
 	display: none;
 }
 
@@ -495,6 +540,29 @@ body[data-markr] .mr-markers-group > .setting-item-heading .extra-setting-button
 /* Hotkey button takes the auto margin; the delete button sits flush beside it. */
 body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .mr-settings-hotkey-btn + .extra-setting-button {
 	margin-left: 0;
+}
+
+/* Obsidian appends a list row's drag handle after the row's buttons. Show it
+   first among them, before the hotkey button. It takes the one auto margin,
+   so the buttons line up on every row, with or without a reset button. */
+body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .mod-drag-handle {
+	order: 1;
+}
+
+.mr-markers-list .mr-settings-actions,
+.drag-reorder-ghost .mr-settings-actions {
+	order: 2;
+	margin-left: 0;
+}
+
+/* The x glyph is narrower than the drag handle's and the gear's, so equal
+   button gaps look wider on the x side (18.4px vs 19.7px between the drawn
+   icons). The gear moves 0.65px toward the x to even them out. Its negative
+   right margin cancels the left one, so the handle and the x, which lines up
+   under the heading's "+", stay where they are. */
+body[data-markr] .setting-item.mr-settings-marker-row .setting-item-control .mr-settings-actions > .mr-settings-hotkey-btn {
+	margin-left: 0.65px;
+	margin-right: -0.65px;
 }
 
 /* A hotkey is assigned. */
@@ -637,14 +705,44 @@ body.theme-dark[data-markr] .mr-markers-group > .setting-item-heading .setting-i
 	min-width: 0;
 }
 
+/* Desktop sizes, small enough that zooming in twice keeps the row on one
+   line in a default-size window. Phones set their own (phone layout below). */
 .mr-settings-input--trigger {
-	width: 7.5rem;
-	flex: 0 0 7.5rem;
+	width: 6.5rem;
+	flex: 0 0 6.5rem;
 }
 
 .mr-settings-input--label {
-	width: 12rem;
-	flex: 0 1 12rem;
+	width: 11rem;
+	flex: 0 1 11rem;
+}
+
+/* Desktop: when a row gets tight (higher zoom, narrow window), the label
+   field narrows before the buttons wrap to a second line, by the same amount
+   on every row so the columns stay aligned. Every row's control area has the
+   same width, and --mr-row-rest is all of it but the label on the fullest
+   row: a custom row showing the reset button. Keep it in step with the row
+   layout. Below 6rem the buttons wrap. Phones lay rows out in a grid (phone
+   layout below). */
+body:not(.is-phone)[data-markr] .setting-item.mr-settings-marker-row .setting-item-control {
+	container-type: inline-size;
+	--mr-row-rest: calc(
+		/* Row 1: badge and its margin, trigger, the gaps on both sides of it. */
+		var(--mr-settings-preview-size) + 4px + 6.5rem + 2 * var(--mr-settings-base-gap)
+		/* Gaps between row 1, row 2, the drag handle and the buttons. */
+		+ 3 * var(--mr-settings-base-gap)
+		/* Row 2: icon picker, three color circles, reset button. */
+		+ 26px + 3 * 1.35rem + var(--mr-settings-icon-size)
+		+ 3 * var(--mr-settings-group-gap) + 4 * var(--mr-settings-base-gap)
+		/* Drag handle, hotkey and delete buttons, the delete button's 0.6px
+		   margin, and 1px so rounding can't tip the row into a wrap. */
+		+ 3 * var(--mr-settings-icon-size) + var(--mr-settings-base-gap) + 1.6px
+	);
+}
+
+body:not(.is-phone)[data-markr] .mr-settings-row1 .mr-settings-input--label {
+	flex: 0 0 auto;
+	width: clamp(6rem, 100cqi - var(--mr-row-rest), 11rem);
 }
 
 /* A solid form-field fill sits on the tinted rows as a flat block (grey in dark
@@ -652,6 +750,14 @@ body.theme-dark[data-markr] .mr-markers-group > .setting-item-heading .setting-i
    and picks up its color. */
 .setting-item.mr-settings-marker-row .mr-settings-input:not(:disabled) {
 	background: color-mix(in srgb, var(--background-primary) 45%, transparent);
+}
+
+/* A trigger or label the last save rejected: the Autocomplete key's red
+   border, also while focused, without a glow. An empty field shows it only
+   while not focused, so it doesn't turn red while being filled in. */
+#markr-settings .mr-settings-input.mr-settings-input--invalid:not(:focus:placeholder-shown) {
+	border-color: var(--text-error);
+	box-shadow: none;
 }
 
 /* ── Color circles ───────────────────────────────────────────────────────── */
@@ -841,7 +947,8 @@ input.mr-settings-input--color::-moz-color-swatch {
 /* Obsidian gives setting buttons width: 100% through
    .setting-item:not(:is(…)) .setting-item-control button:not(.clickable-icon),
    which stretched this button in narrow windows. This selector outranks it. */
-#markr-settings .setting-item.mr-settings-marker-row .setting-item-control button.mr-settings-icon-btn {
+#markr-settings .setting-item.mr-settings-marker-row .setting-item-control button.mr-settings-icon-btn,
+.drag-reorder-ghost > .setting-item.mr-settings-marker-row .setting-item-control button.mr-settings-icon-btn {
 	width: 26px;
 }
 
@@ -1103,7 +1210,8 @@ body.is-phone[data-markr] .setting-item.mr-settings-marker-row .setting-item-inf
 }
 
 /* Obsidian phone CSS sets gap:var(--size-4-4) on all .setting-item — zero it for our rows */
-body.is-phone #markr-settings .setting-item.mr-settings-marker-row {
+body.is-phone #markr-settings .setting-item.mr-settings-marker-row,
+body.is-phone .drag-reorder-ghost > .setting-item.mr-settings-marker-row {
 	gap: 0;
 	/* Match the Defaults group card's edge inset instead of desktop's own margin.
 	   body.is-phone outranks the desktop rule's selector. */
@@ -1133,6 +1241,22 @@ body.is-phone[data-markr] .setting-item.mr-settings-marker-row .setting-item-con
 
 .is-phone .mr-settings-row2 {
 	grid-area: 2 / 1 / 3 / -1;
+}
+
+/* List rows put the drag handle before the delete button, both on row 1. */
+body.is-phone[data-markr] .mr-markers-list .setting-item.mr-settings-marker-row .setting-item-control,
+body.is-phone[data-markr] .drag-reorder-ghost > .setting-item.mr-settings-marker-row .setting-item-control {
+	grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.is-phone .mr-markers-list .mod-drag-handle,
+.is-phone .drag-reorder-ghost .mod-drag-handle {
+	grid-area: 1 / 2;
+}
+
+.is-phone .mr-markers-list .mr-settings-actions,
+.is-phone .drag-reorder-ghost .mr-settings-actions {
+	grid-area: 1 / 3;
 }
 
 /* Matches the row's right inset (lock/delete button) so the badge and the

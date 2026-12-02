@@ -70,6 +70,29 @@ Targets from the original spec, on an M-series MacBook Air:
 - Under 1 ms of plugin work per keystroke while typing.
 - Changing one color re-renders in under 16 ms.
 
+## Settings marker order
+
+The order of `markers` in `data.json` is the order of the custom rows in settings and of custom markers in autocomplete. Autocomplete lists the built-in markers first, in the settings order. Matching ignores order, except that two markers with the same trigger resolve to the later one.
+
+Custom rows sit in an Obsidian `type: "list"` group, which adds a drag handle to every row and reports moves through `onReorder`. Built-in rows and the creator row stay in groups of their own:
+
+- The list has no per-row opt-out, so every row in it gets a handle.
+- A drag counts only shown rows, while Alt+↑/↓ also counts rows hidden by `visible`. No row in the list may be hidden that way, or a keyboard move saves a different marker than the one moved.
+- Obsidian hides a group whose rows are all hidden, heading included. While priority markers are off, the built-in rows are left out of the definitions instead of hidden, so the "Personalize Markers" heading and its "+" stay.
+- The list is emitted even while empty (hidden with `visible`), so the creator group after it keeps its key. Obsidian keys groups without a heading by position.
+
+`onReorder` indices index the custom ids as that render showed them. `reorderCustom` turns them into the moved id and its new place, then `orderCustomMarkers` applies that order by id: a marker created since goes last, a deleted one is skipped, and built-in entries keep their array slots. The tab then redraws right away, without restoring the scroll position: a drag has already moved the row, and Alt+↑/↓ focuses and scrolls to the row at the new index as soon as `onReorder` returns.
+
+Obsidian takes a drag's start index at pointerdown but calls the `onReorder` of the latest render at drop. So while a drag handle is pressed, the tab holds back redraws (from a delete finishing, a new marker saving, a theme switch) and runs them after the drop.
+
+A move saves through `updateSettingsSoon`, which applies it in memory at once and writes `data.json` 400 ms after the last move, so holding Alt+↓ doesn't write and reconfigure editors on every key repeat. Obsidian's vault adapters queue writes in call order, so overlapping saves can't land out of order.
+
+A row edit that can't be saved yet (empty, or a taken trigger or label) is kept per marker id until the tab closes, so a redraw shows it again instead of the saved values. The rejected field gets a red border until it is edited. An empty field shows it only while not focused, and gets no notice.
+
+While a row is dragged, Obsidian draws a copy of it in `.drag-reorder-ghost` on `<body>`, outside `#markr-settings`. Row rules in `styles.css` that are scoped by the tab id also list that copy, or it loses its colors and layout mid-drag.
+
+Custom list rows use the marker id as their `name`, because Obsidian keys list rows by name and labels saved before the uniqueness check can repeat. New and changed labels must be unique, ignoring case, built-in labels included.
+
 ## Commands
 
 `src/commands.ts` registers:
