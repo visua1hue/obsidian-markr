@@ -1,0 +1,23 @@
+name: Feature request
+description: An idea for Markr, based on how you work
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Your workflow
+      description: What you're trying to do in your notes, and where Markr gets in the way or falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you'd like it to work. A sketch or screenshot is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today
+      description: Optional. A workaround or another plugin you use for this.

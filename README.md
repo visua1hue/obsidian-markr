@@ -18,29 +18,47 @@ Not everything on a list deserves equal weight. I needed a real sense of priorit
 
 Each marker is fully configurable. Set its trigger, label, icon (built-in [Lucide](https://lucide.dev) or an SVG from your vault), line color, and badge color independently.
 
-- **Priority markers built in**: `!`, `!!` and `!!!` work with zero setup. Toggle them on or off anytime.
-- **Any trigger**: a trigger of up to 32 characters on any list item becomes a colored badge with line tint. Add as many markers as you like.
-- **Drag to reorder**: drag a custom marker by its handle, or move it with Alt+↑/↓. Autocomplete lists your markers in the same order. Built-in markers stay on top.
-- **Icons**: the icon picker searches Obsidian's built-in icons (Lucide) and, on desktop, SVG files from your vault. Vault icons take the marker's color and follow edits and renames, with scripts and links stripped. On mobile they show once the files sync.
-- **Automatic colors**: the line tint is a soft shade of the icon color, and new markers use your theme's text color until you pick one. Turn off **Automatic background tint** for a neutral grey instead.
-- **Light and Dark Mode colors**: settings edit the colors of the mode Obsidian is in. Colors you pick in Dark Mode only apply there, and until you pick some, Dark Mode uses your Light Mode colors. The reset button next to the colors removes the line and badge color you picked and keeps the icon color. In Dark Mode, line and badge then go back to your Light Mode colors.
-- **Autocomplete** (off by default): type `;` right after a list bullet and pick a marker by name, so you don't have to remember triggers. Keep typing to filter. Turn it on with **Autocomplete while typing**, and change the `;` with **Autocomplete key**.
-- **Command palette**: apply, remove and cycle markers without touching the trigger text, or open the settings.
-- **Hotkeys**: assign a shortcut to any custom marker from its settings row.
-- **Theme-safe**: no hardcoded colors, works with any theme.
+### Defaults
+
+- **Priority Markers Built In**: `!`, `!!` and `!!!` work with zero setup. Toggle them on or off anytime
+- **Automatic Colors**: the line tint is a soft shade of the icon color, and new markers use your theme's text color until you pick one. Turn off **Automatic background tint** for a neutral grey instead
+- **Light and Dark Mode**: every marker works in both. Dark Mode uses your Light Mode colors until you pick its own
+- **Theme-Safe**: no hardcoded colors, works with any theme
+
+### Editor
+
+- **Reveal Trigger at Cursor**: the raw trigger shows only while the cursor is on it or right next to it. Everywhere else you see the badge
+- **Tooltips** (off by default): hover a badge to see the marker's label
+- **Autocomplete** (off by default): type `;` right after a list bullet and pick a marker by name, in your marker order. Keep typing to filter. Turn it on with **Autocomplete while typing**, and change the `;` with **Autocomplete key**
+- **Command Palette**: apply, remove and cycle markers without touching the trigger text, or open the settings
+- **Hotkeys**: assign a shortcut to any custom marker from its settings row
+
+### Personalize Markers
+
+- **Any Trigger**: up to 32 characters after a list bullet become a colored badge with line tint. Add as many markers as you like
+- **Custom Icons**: pick from Obsidian's built-in icons or, on desktop, SVG files from your vault. Vault icons take the marker's color, follow edits and renames, and have scripts and links stripped. On mobile they show once the files sync
+- **Colors per Mode**: settings edit the colors of the mode Obsidian is in. The reset button clears the line and badge color you picked and keeps the icon color
+- **Drag to Reorder**: drag a custom marker by its handle, or move it with Alt+↑/↓. Built-in markers stay on top
 
 ## Install
 
-**Official Store:**
+**Community Plugins Store:**
 
-1. Open **Settings → Community plugins → Browse**
-2. Search for **Markr** and install
+1. Open **Settings → Community plugins → Browse**.
+2. Search for **Markr** and install.
 
 **Manual:**
 
-1. Download `main.js`, `styles.css`, and `manifest.json` from the [latest release](https://github.com/visua1hue/obsidian-markr/releases/latest)
-2. Copy the files to `<vault>/.obsidian/plugins/markr/`
-3. Enable Markr in **Settings → Community plugins**
+1. Download `main.js`, `styles.css`, and `manifest.json` from the [latest release](https://github.com/visua1hue/obsidian-markr/releases/latest).
+2. Copy the files to `<vault>/.obsidian/plugins/markr/`.
+3. Enable Markr in **Settings → Community plugins**.
+
+## Bugs and Requests
+
+Markr is actively maintained. Found a bug or missing something? Open an issue:
+
+- [Report a bug](https://github.com/visua1hue/obsidian-markr/issues/new?template=bug_report.yml)
+- [Request a feature](https://github.com/visua1hue/obsidian-markr/issues/new?template=feature_request.yml)
 
 ## License
 
