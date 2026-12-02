@@ -2,6 +2,22 @@
 
 How the images in `.github/assets` are made, so a re-render matches the existing ones. They are real Obsidian output from the Dev-Local vault, taken through the Obsidian CLI (`obsidian eval`, `obsidian dev:cdp`). They are not mockups.
 
+## Re-render
+
+```bash
+scripts/preview-images/render.sh            # all three images
+scripts/preview-images/render.sh settings   # the two settings images
+scripts/preview-images/render.sh hero       # the hero
+```
+
+It writes into `.github/assets` and puts Obsidian back as it was, also when a step fails. It needs:
+
+- Obsidian running with Dev-Local open, the window visible, and Markr built and loaded.
+- The Obsidian CLI (`obsidian`), `python3` and `sips`, which comes with macOS.
+- Inter Variable and JetBrains Mono installed.
+
+`render.sh` does the steps below. `page.js` holds the values, so change a value there, not only here.
+
 ## Setup
 
 Apply these only for the render, in memory, and put everything back afterwards.

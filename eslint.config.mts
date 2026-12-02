@@ -52,5 +52,7 @@ export default tseslint.config(
 		"version-bump.mjs",
 		"versions.json",
 		"main.js",
+		// Dev tooling that runs inside the Obsidian window, not plugin code.
+		"scripts",
 	]),
 );
