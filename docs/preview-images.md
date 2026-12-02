@@ -16,7 +16,7 @@ It writes into `.github/assets` and puts Obsidian back as it was, also when a st
 - The Obsidian CLI (`obsidian`), `python3` and `sips`, which comes with macOS.
 - Inter Variable and JetBrains Mono installed.
 
-`render.sh` does the steps below. `page.js` holds the values, so change a value there, not only here.
+`render.sh` does the steps below. `capture-preview.js` holds the values, so change a value there, not only here.
 
 ## Setup
 

@@ -9,14 +9,14 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 OUT=.github/assets
-PAGE="$(cat scripts/preview-images/page.js)"
+CAPTURE_JS="$(cat scripts/preview-images/capture-preview.js)"
 WHAT="${1:-all}"
 
 # The Obsidian CLI reads stdin, so every call gets </dev/null, or it would
 # swallow input meant for this script.
 # One function scope per call: obsidian eval shares the window's global
 # scope, so top-level consts would clash on the second call.
-ob() { obsidian eval code="(async()=>{ $PAGE
+ob() { obsidian eval code="(async()=>{ $CAPTURE_JS
 return await ($1); })()" </dev/null | sed 's/^=> //'; }
 cdp() { obsidian dev:cdp method="$1" params="${2:-{\}}" </dev/null; }
 
