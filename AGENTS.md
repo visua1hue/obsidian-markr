@@ -96,6 +96,7 @@ npm run build
   ```bash
   obsidian eval code="document.querySelector('.mod-settings') && !app.setting.activeTab && app.setting.openTabById('markr')"
   ```
+- A build doesn't reload Markr. Obsidian runs the old `main.js` until `plugin:reload`. Before testing, check that a function you changed shows the change, for example `obsidian eval code="String(app.plugins.plugins.markr.onload)"`.
 
 ## Commands & settings
 
