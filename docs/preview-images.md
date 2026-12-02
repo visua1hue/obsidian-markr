@@ -2,6 +2,22 @@
 
 How the images in `.github/assets` are made, so a re-render matches the existing ones. They are real Obsidian output from the Dev-Local vault, taken through the Obsidian CLI (`obsidian eval`, `obsidian dev:cdp`). They are not mockups.
 
+## Re-render
+
+```bash
+scripts/preview-images/render.sh            # all three images
+scripts/preview-images/render.sh settings   # the two settings images
+scripts/preview-images/render.sh hero       # the hero
+```
+
+It writes into `.github/assets` and puts Obsidian back as it was, also when a step fails. It needs:
+
+- Obsidian running with Dev-Local open, the window visible, and Markr built and loaded.
+- The Obsidian CLI (`obsidian`), `python3` and `sips`, which comes with macOS.
+- Inter Variable and JetBrains Mono installed.
+
+`render.sh` does the steps below. `capture-preview.js` holds the values, so change a value there, not only here.
+
 ## Setup
 
 Apply these only for the render, in memory, and put everything back afterwards.
@@ -42,5 +58,11 @@ Apply these only for the render, in memory, and put everything back afterwards.
    - Right column: lines 1, 2 and 3.
    - Remove `cm-active` from the typed line's clone.
    - Add a 1.5px caret after `;ur`.
-4. Layout: 900px wide, 32px padding, two equal columns with an 84px column between them. Header: 26px bold, its left edge on the first line's bullet. The `;` in it is set like inline code: `--font-monospace` at 0.82em, `--code-background`, padding 0.06em 0.2em. A dimmed `⋯` sits between the columns on the row of the changing line, at 29px, weight 350, in `--text-faint` at 50% opacity. The bottom ends just below the popup's shadow.
+4. Layout, in CSS pixels:
+   - Overlay 900px wide with 32px padding and `--background-primary`. Two equal columns with an 84px column between them.
+   - Header: `--font-interface`, 26px, weight 700, line height 1.25, 18px above the list. Its left edge sits on the first line's bullet.
+   - The `;` in the header is set like inline code: `--font-monospace` at 0.82em, weight 500, `--code-background`, `--code-normal`, padding 0.06em 0.2em, `--code-radius`.
+   - Between the columns, on the row of the changing line: `⋯` in `--font-interface`, 29px, weight 350, `--text-faint` at 50% opacity, moved down 1px to sit at the line's height.
+   - The bottom ends 10px below the popup. The popup's shadow fades out in that space.
+   - Result: 1970×596 px. The settings images come out at 1246×952 px.
 5. Capture the overlay, then remove it, delete the note and restore the settings.

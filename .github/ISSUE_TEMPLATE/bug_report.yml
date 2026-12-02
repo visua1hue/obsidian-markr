@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in Markr doesn't work as described
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        1. Typed "- !! Call back" in Live Preview
+        2. Expected an Urgent badge
+        3. The line stayed plain
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: A screenshot or short recording, if it shows the problem.
+  - type: input
+    id: markr
+    attributes:
+      label: Markr version
+      description: "Settings → Community plugins → Markr"
+      placeholder: "0.7.0"
+    validations:
+      required: true
+  - type: input
+    id: obsidian
+    attributes:
+      label: Obsidian version
+      description: "Settings → General → Current version"
+      placeholder: "1.15.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - iOS / iPadOS
+        - Android
+    validations:
+      required: true
+  - type: dropdown
+    id: view
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - Live Preview
+        - Reading view
+        - Settings
+        - Autocomplete
+        - Command palette
+        - Other
+  - type: input
+    id: theme
+    attributes:
+      label: Theme and CSS snippets
+      description: Many display problems come from a theme or snippet. Does it still happen with the default theme and snippets off?
+      placeholder: "Minimal, 2 snippets. Default theme: still happens"
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: "Optional. View → Toggle Developer Tools → Console, then copy any red lines that mention Markr."
+      render: text
