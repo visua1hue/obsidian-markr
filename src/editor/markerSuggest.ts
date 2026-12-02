@@ -25,6 +25,8 @@ export class MarkerSuggest extends EditorSuggest<MarkerDef> {
 	private triggerChars = 1;
 	/** Last row shown while more markers match; drawn faded. */
 	private fadedRow: MarkerDef | null = null;
+	/** Trie for the current settings object; rebuilt when settings are replaced. */
+	private cache: { settings: PluginSettings; matcher: Matcher } | null = null;
 
 	constructor(
 		app: App,
@@ -52,6 +54,11 @@ export class MarkerSuggest extends EditorSuggest<MarkerDef> {
 		if (autocompleteKeyError(key)) return null;
 		const query = line.slice(queryAt, cursor.ch);
 		if (/\s/.test(query)) return null;
+		// Text that is exactly a trigger stays closed, so with key "!" Enter
+		// after "- !!" starts a new bullet. The slice stops "- !!|!" from
+		// matching "!!!".
+		const match = this.matcher().matchAt(line.slice(0, cursor.ch), keyAt);
+		if (match && match.offset + match.trigger.length === cursor.ch) return null;
 		return { start: { line: cursor.line, ch: keyAt }, end: cursor, query };
 	}
 
@@ -111,7 +118,7 @@ export class MarkerSuggest extends EditorSuggest<MarkerDef> {
 		// commands do: "- ;crit|!! task" becomes "- !!! |task".
 		const existing = matchListLine(
 			line.slice(0, start.ch) + line.slice(end.ch),
-			new Matcher(this.getSettings()),
+			this.matcher(),
 		);
 		let replacedTo = end.ch;
 		// Same offset only: spaces after the query would shift the match.
@@ -127,5 +134,13 @@ export class MarkerSuggest extends EditorSuggest<MarkerDef> {
 			`${def.trigger} `,
 		);
 		this.close();
+	}
+
+	private matcher(): Matcher {
+		const settings = this.getSettings();
+		if (this.cache?.settings !== settings) {
+			this.cache = { settings, matcher: new Matcher(settings) };
+		}
+		return this.cache.matcher;
 	}
 }
