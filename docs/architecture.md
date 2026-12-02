@@ -89,7 +89,7 @@ Obsidian takes a drag's start index at pointerdown but calls the `onReorder` of 
 
 A move saves through `updateSettingsSoon`, which applies it in memory at once and writes `data.json` 400 ms after the last move, so holding Alt+↓ doesn't write and reconfigure editors on every key repeat. Obsidian's vault adapters queue writes in call order, so overlapping saves can't land out of order.
 
-A row edit that can't be saved yet (empty, or a taken trigger or label) is kept per marker id until the tab closes, so a redraw shows it again instead of the saved values. The rejected field gets a red border until it is edited, and a notice says why. An empty field shows the border only while not focused. The creator stays silent while either of its fields is empty.
+A row edit that can't be saved yet (empty, or a taken trigger or label) is kept per marker id until the tab closes, so a redraw shows it again instead of the saved values. The rejected field gets a red border until it is edited, and a notice says why. An empty field shows the border only while not focused. The creator shows no notice while a field is empty. Once one field has text, the empty one gets the border.
 
 While a row is dragged, Obsidian draws a copy of it in `.drag-reorder-ghost` on `<body>`, outside `#markr-settings`. Row rules in `styles.css` that are scoped by the tab id also list that copy, or it loses its colors and layout mid-drag.
 

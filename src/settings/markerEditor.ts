@@ -432,9 +432,13 @@ export class MarkerEditor {
 
 	private async maybeCommitCreator(): Promise<void> {
 		const draft = this.creatorDraft;
-		clearInvalid(draft);
-		// Half-filled: no notice or red field until both have text.
-		if (!draft.trigger.trim() || !draft.label.trim()) return;
+		const hasTrigger = draft.trigger.trim() !== "";
+		const hasLabel = draft.label.trim() !== "";
+		// Half-filled: mark the empty field without a notice. styles.css
+		// hides the border while that field has focus.
+		draft.invalidTrigger = hasLabel && !hasTrigger;
+		draft.invalidLabel = hasTrigger && !hasLabel;
+		if (!hasTrigger || !hasLabel) return;
 
 		const parsed = parseDraft(draft);
 		if (!parsed) return;
