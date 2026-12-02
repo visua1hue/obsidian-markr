@@ -433,9 +433,8 @@ export class MarkerEditor {
 	private async maybeCommitCreator(): Promise<void> {
 		const draft = this.creatorDraft;
 		clearInvalid(draft);
-		// Nothing typed yet: no field is marked, the row just opened.
-		if (!draft.trigger.trim() && !draft.label.trim()) return;
-		if (rejectEmpty(draft)) return;
+		// Half-filled: no notice or red field until both have text.
+		if (!draft.trigger.trim() || !draft.label.trim()) return;
 
 		const parsed = parseDraft(draft);
 		if (!parsed) return;
