@@ -218,7 +218,7 @@ export class MarkrSettingTab extends PluginSettingTab {
 					},
 					{
 						name: "Automatic background tint",
-						desc: "Tints each marker's background with its icon color, unless it sets its own.",
+						desc: "Tint the background based on the icon color.",
 						control: { type: "toggle", key: "behavior.autoBandTint" },
 					},
 					{
