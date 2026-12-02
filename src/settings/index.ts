@@ -1,13 +1,13 @@
 import {
 	App,
 	ExtraButtonComponent,
-	Notice,
 	PluginSettingTab,
 	Setting,
 	type SettingDefinitionItem,
 	type SettingGroupItem,
 } from "obsidian";
 import type MarkrPlugin from "../main";
+import { NOTICES, notify } from "../notices";
 import { editMode } from "./markerDraft";
 import {
 	MARKER_ID_ATTR,
@@ -28,7 +28,7 @@ const MARKERS_CONTINUED_CLS = "mr-markers-continued";
 const MARKERS_LIST_CLS = "mr-markers-list";
 /** On the Autocomplete key row: no divider above it, a one-character field. */
 const KEY_ROW_CLS = "mr-setting-joined";
-/** The key row's description, which shows its validation error in place. */
+/** The key row's description, which tagKeyRow() finds the row by. */
 const KEY_DESC_CLS = "mr-autocomplete-key-desc";
 const AUTOCOMPLETE_KEY_DESC = "Keep typing to filter. Default ;";
 
@@ -52,15 +52,18 @@ export class MarkrSettingTab extends PluginSettingTab {
 		// Scope for styles.css. containerEl is a generic .vertical-tab-content,
 		// and an id outranks theme rules for .setting-item built from classes.
 		this.containerEl.id = "markr-settings";
-		// Leaving the autocomplete key field while it's invalid puts back the
-		// saved key; the invalid text was never saved. Checks the value itself,
-		// not the framework's is-invalid class, which can land after a quick
-		// blur. The input event makes the framework re-validate and clear the error.
+		// Leaving the autocomplete key field while it's invalid says why in a
+		// notice and puts back the saved key; the invalid text was never saved.
+		// Checks the value itself, not the framework's is-invalid class, which
+		// can land after a quick blur. The input event makes the framework
+		// re-validate and clear the red border.
 		this.containerEl.addEventListener("focusout", (evt) => {
 			const input = evt.target;
 			if (!(input instanceof HTMLInputElement)) return;
 			if (!input.closest(`.${KEY_ROW_CLS}`)) return;
-			if (autocompleteKeyError(input.value) === null) return;
+			const error = autocompleteKeyError(input.value);
+			if (error === null) return;
+			notify(error);
 			input.value = this.plugin.settings.behavior.autocompleteKey;
 			input.dispatchEvent(new Event("input", { bubbles: true }));
 		});
@@ -102,7 +105,7 @@ export class MarkrSettingTab extends PluginSettingTab {
 	/** Opens this tab with the marker group scrolled to the top. */
 	openAtMarkers(): void {
 		if (!openSettingsTab(this.app, this.plugin.manifest.id)) {
-			new Notice("Open the plugin settings to edit markers.");
+			notify(NOTICES.openSettings);
 			return;
 		}
 		window.requestAnimationFrame(() => {
@@ -252,24 +255,22 @@ export class MarkrSettingTab extends PluginSettingTab {
 					},
 					{
 						name: "Autocomplete key",
-						// Items take no class; showKeyError() tags the row through this
+						// Items take no class; tagKeyRow() tags the row through this
 						// span, since validate runs on every mount.
 						desc: createFragment((f) => {
-							f.createSpan({
-								cls: KEY_DESC_CLS,
-								text: AUTOCOMPLETE_KEY_DESC,
-								attr: { "aria-live": "polite" },
-							});
+							f.createSpan({ cls: KEY_DESC_CLS, text: AUTOCOMPLETE_KEY_DESC });
 						}),
 						control: {
 							type: "text",
 							key: "behavior.autocompleteKey",
 							disabled: () => !this.plugin.settings.behavior.autocomplete,
 							placeholder: ";",
+							// The returned error only marks the field red (styles.css
+							// hides Obsidian's error line); its notice shows when the
+							// field is left (the focusout listener above), not while typing.
 							validate: (value: string) => {
-								const error = autocompleteKeyError(value);
-								this.showKeyError(error);
-								return error ?? undefined;
+								this.tagKeyRow();
+								return autocompleteKeyError(value) ?? undefined;
 							},
 						},
 					},
@@ -407,17 +408,12 @@ export class MarkrSettingTab extends PluginSettingTab {
 	}
 
 	/**
-	 * Shows the autocomplete key's validation error in its description, which
-	 * keeps the row's height (styles.css hides Obsidian's error line), and tags
-	 * the row for styles.css. Looked up on the page: the rendered description
-	 * is a copy of the definition's.
+	 * Tags the autocomplete key row for styles.css. Looked up on the page
+	 * through its description: the rendered one is a copy of the definition's.
 	 */
-	private showKeyError(error: string | null): void {
+	private tagKeyRow(): void {
 		const desc = this.containerEl.querySelector<HTMLElement>(`.${KEY_DESC_CLS}`);
-		if (!desc) return;
-		desc.closest(".setting-item")?.addClass(KEY_ROW_CLS);
-		desc.setText(error ?? AUTOCOMPLETE_KEY_DESC);
-		desc.toggleClass("mr-setting-error", error !== null);
+		desc?.closest(".setting-item")?.addClass(KEY_ROW_CLS);
 	}
 
 	private getScrollContainer(): Element | null {

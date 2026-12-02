@@ -1,24 +1,23 @@
+import { NOTICES } from "../notices";
+
 export type Trigger = string & { readonly __brand: "Trigger" };
 
 /** Counted in UTF-16 code units, the same unit `maxlength` uses. */
 export const MAX_TRIGGER_LENGTH = 32;
 
 export function makeTrigger(s: string): Trigger {
-	if (s.length < 1 || s.length > MAX_TRIGGER_LENGTH)
-		throw new Error(
-			`Trigger must be 1 to ${MAX_TRIGGER_LENGTH} characters: "${s}"`,
-		);
-	if (/\s/.test(s))
-		throw new Error(`Trigger may not contain whitespace: "${s}"`);
+	if (s.length < 1) throw new Error(NOTICES.triggerRequired);
+	if (s.length > MAX_TRIGGER_LENGTH) throw new Error(NOTICES.triggerTooLong(s));
+	if (/\s/.test(s)) throw new Error(NOTICES.triggerSpaces(s));
 	return s as Trigger;
 }
 
-/** Why an autocomplete key can't be used, or null when it can. */
+/** Why an autocomplete key can't be used, as its notice, or null when it can. */
 export function autocompleteKeyError(s: string): string | null {
-	if (s.length === 0) return "Requires at least one character.";
-	if (/\s/.test(s)) return "Spaces aren't allowed.";
+	if (s.length === 0) return NOTICES.keyEmpty;
+	if (/\s/.test(s)) return NOTICES.keySpace;
 	// Code points, so a single emoji (two UTF-16 units) still counts as one.
-	if (Array.from(s).length > 1) return "Only one character is allowed.";
+	if (Array.from(s).length > 1) return NOTICES.keyTooLong;
 	return null;
 }
 

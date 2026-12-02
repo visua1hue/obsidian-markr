@@ -87,11 +87,17 @@ Obsidian takes a drag's start index at pointerdown but calls the `onReorder` of 
 
 A move saves through `updateSettingsSoon`, which applies it in memory at once and writes `data.json` 400 ms after the last move, so holding Alt+↓ doesn't write and reconfigure editors on every key repeat. Obsidian's vault adapters queue writes in call order, so overlapping saves can't land out of order.
 
-A row edit that can't be saved yet (empty, or a taken trigger or label) is kept per marker id until the tab closes, so a redraw shows it again instead of the saved values. The rejected field gets a red border until it is edited. An empty field shows it only while not focused, and gets no notice.
+A row edit that can't be saved yet (empty, or a taken trigger or label) is kept per marker id until the tab closes, so a redraw shows it again instead of the saved values. The rejected field gets a red border until it is edited, and a notice says why. An empty field shows the border only while not focused. The creator stays silent while both its fields are empty.
 
 While a row is dragged, Obsidian draws a copy of it in `.drag-reorder-ghost` on `<body>`, outside `#markr-settings`. Row rules in `styles.css` that are scoped by the tab id also list that copy, or it loses its colors and layout mid-drag.
 
 Custom list rows use the marker id as their `name`, because Obsidian keys list rows by name and labels saved before the uniqueness check can repeat. New and changed labels must be unique, ignoring case, built-in labels included.
+
+## Notices
+
+Every notice goes through `notify()` in `src/notices.ts`, with its text in `NOTICES` there: sentence case, no final period. `notify()` prefixes it with `Markr: `, since a notice shows away from the field or command that caused it. `notify()` skips a message that is still on screen, so leaving a field twice with the same mistake shows it once. Validation messages that end up in a notice, such as `makeTrigger`'s errors and `autocompleteKeyError`, take their text from `NOTICES` too.
+
+Setting descriptions stay fixed. A field's error shows as a red border while typing and as a notice once the field is left, never in place of the description.
 
 ## Commands
 

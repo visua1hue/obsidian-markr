@@ -1,6 +1,7 @@
-import { App, Notice, Platform, Setting, setIcon } from "obsidian";
+import { App, Platform, Setting, setIcon } from "obsidian";
 
 import type MarkrPlugin from "../main";
+import { NOTICES, notify } from "../notices";
 import { markerCssVars } from "../theme/cssVars";
 import {
 	buildHotkeyButton,
@@ -87,10 +88,12 @@ function clearInvalid(draft: CustomMarkerDraft): void {
 	draft.invalidLabel = false;
 }
 
-/** Flags an empty trigger or label, without a notice. True when one is empty. */
-function flagEmpty(draft: CustomMarkerDraft): boolean {
+/** Flags an empty trigger or label, with a notice for each. True when one is empty. */
+function rejectEmpty(draft: CustomMarkerDraft): boolean {
 	draft.invalidTrigger = !draft.trigger.trim();
 	draft.invalidLabel = !draft.label.trim();
+	if (draft.invalidTrigger) notify(NOTICES.triggerRequired);
+	if (draft.invalidLabel) notify(NOTICES.labelRequired);
 	return draft.invalidTrigger || draft.invalidLabel;
 }
 
@@ -387,13 +390,14 @@ export class MarkerEditor {
 		// Kept until the save below succeeds; every return before it leaves the
 		// edit unsaved.
 		this.unsavedDrafts.set(markerId, draft);
-		if (flagEmpty(draft)) return;
+		if (rejectEmpty(draft)) return;
 
 		const parsed = parseDraft(draft);
 		if (!parsed) return;
 
-		if (this.hasTriggerConflict(parsed.trigger, markerId)) {
-			new Notice(`Trigger "${parsed.trigger}" is already in use.`);
+		const usedBy = this.triggerOwner(parsed.trigger, markerId);
+		if (usedBy) {
+			notify(NOTICES.triggerInUse(parsed.trigger, usedBy.label));
 			draft.invalidTrigger = true;
 			return;
 		}
@@ -431,13 +435,14 @@ export class MarkerEditor {
 		clearInvalid(draft);
 		// Nothing typed yet: no field is marked, the row just opened.
 		if (!draft.trigger.trim() && !draft.label.trim()) return;
-		if (flagEmpty(draft)) return;
+		if (rejectEmpty(draft)) return;
 
 		const parsed = parseDraft(draft);
 		if (!parsed) return;
 
-		if (this.hasTriggerConflict(parsed.trigger)) {
-			new Notice(`Trigger "${parsed.trigger}" is already in use.`);
+		const usedBy = this.triggerOwner(parsed.trigger);
+		if (usedBy) {
+			notify(NOTICES.triggerInUse(parsed.trigger, usedBy.label));
 			draft.invalidTrigger = true;
 			return;
 		}
@@ -467,14 +472,14 @@ export class MarkerEditor {
 		this.redisplay();
 	}
 
-	private hasTriggerConflict(trigger: Trigger, ignoreId?: string): boolean {
-		for (const marker of this.plugin.settings.markers) {
-			if (ignoreId && marker.id === ignoreId) continue;
-			if (marker.kind === "priority" && !this.plugin.settings.priority.enabled)
-				continue;
-			if (marker.trigger === trigger) return true;
-		}
-		return false;
+	/** The other marker using `trigger`, if any. Built-ins count only while on. */
+	private triggerOwner(trigger: Trigger, ignoreId?: string): MarkerDef | undefined {
+		return this.plugin.settings.markers.find(
+			(marker) =>
+				marker.id !== ignoreId &&
+				(marker.kind === "custom" || this.plugin.settings.priority.enabled) &&
+				marker.trigger === trigger,
+		);
 	}
 
 	/**
@@ -490,11 +495,7 @@ export class MarkerEditor {
 			(marker) => marker.id !== ignoreId && marker.label.toLowerCase() === wanted,
 		);
 		if (!taken) return true;
-		new Notice(
-			taken.kind === "priority"
-				? `Label "${label}" is reserved for a built-in marker`
-				: `Label "${label}" is already in use`,
-		);
+		notify(taken.kind === "priority" ? NOTICES.labelReserved(label) : NOTICES.labelInUse(label));
 		return false;
 	}
 

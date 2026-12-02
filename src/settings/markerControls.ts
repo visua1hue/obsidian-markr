@@ -2,9 +2,10 @@
 // button, color swatches with their reset button, hotkey button, and badge.
 // MarkerEditor (markerEditor.ts) builds the rows and saves what they edit.
 
-import { App, Notice, setIcon } from "obsidian";
+import { App, setIcon } from "obsidian";
 
 import { customCommandId } from "../commands";
+import { NOTICES, notify } from "../notices";
 import { drawIcon, forgetIcon } from "../icons/vaultIcons";
 import { autoBandColor } from "../theme/autoBand";
 import { markerCssVars } from "../theme/cssVars";
@@ -399,7 +400,7 @@ export function buildHotkeyButton(
 	setIcon(btn, "settings");
 	btn.addEventListener("click", () => {
 		if (!openHotkeysFor(app, `Apply "${currentLabel()}" marker`)) {
-			new Notice("Open the hotkey settings to assign one.");
+			notify(NOTICES.openHotkeys);
 		}
 	});
 }
