@@ -8,6 +8,7 @@ import {
 } from "obsidian";
 import { rewriteTriggerRegion } from "../commands";
 import { buildMarkerBadge } from "../settings/markerControls";
+import { customMarkers, priorityMarkers } from "../settings/markerEditor";
 import { autocompleteKeyError, type MarkerDef, type PluginSettings } from "../settings/types";
 import { LIST_PREFIX, Matcher, matchListLine } from "./matcher";
 
@@ -57,11 +58,16 @@ export class MarkerSuggest extends EditorSuggest<MarkerDef> {
 	getSuggestions(context: EditorSuggestContext): MarkerDef[] {
 		const settings = this.getSettings();
 		const query = context.query.toLowerCase();
-		const matches = settings.markers.filter(
+		// Built-in markers first, in the settings order, then custom markers
+		// in the order the settings list gives them.
+		const ordered: MarkerDef[] = [
+			...(settings.priority.enabled ? priorityMarkers(settings.markers) : []),
+			...customMarkers(settings.markers),
+		];
+		const matches = ordered.filter(
 			(def) =>
-				(def.kind === "custom" || settings.priority.enabled) &&
-				(def.trigger.toLowerCase().startsWith(query) ||
-					def.label.toLowerCase().includes(query)),
+				def.trigger.toLowerCase().startsWith(query) ||
+				def.label.toLowerCase().includes(query),
 		);
 		const shown = matches.slice(0, this.limit);
 		const hidden = matches.length - shown.length;
