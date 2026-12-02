@@ -1,4 +1,4 @@
-import { Plugin } from "obsidian";
+import { Plugin, debounce } from "obsidian";
 import { DEFAULT_SETTINGS, type MarkerDef, type PluginSettings } from "./settings/types";
 import { MarkrSettingTab } from "./settings";
 import { buildMarkrExtension } from "./editor/viewPlugin";
@@ -21,6 +21,16 @@ function withCurrentPriorityDefaults(markers: readonly MarkerDef[]): MarkerDef[]
 export default class MarkrPlugin extends Plugin {
 	settings: PluginSettings = DEFAULT_SETTINGS;
 	private readonly customCommands = new Map<string, string>();
+	/** An updateSettingsSoon() change waits for applySoon to save and apply it. */
+	private applyPending = false;
+	private readonly applySoon = debounce(
+		() => {
+			this.applyPending = false;
+			void this.updateSettings((s) => s);
+		},
+		400,
+		true,
+	);
 
 	async onload(): Promise<void> {
 		const loaded = (await this.loadData()) as Partial<PluginSettings> | null;
@@ -67,6 +77,12 @@ export default class MarkrPlugin extends Plugin {
 	}
 
 	onunload(): void {
+		// Only the save: the rest would reach editors and commands being torn down.
+		if (this.applyPending) {
+			this.applySoon.cancel();
+			this.applyPending = false;
+			void this.saveData(this.settings);
+		}
 		const unmark = (body: HTMLElement) => {
 			delete body.dataset.markr;
 			body.removeClass("mr-auto-tint-off");
@@ -91,11 +107,26 @@ export default class MarkrPlugin extends Plugin {
 	async updateSettings(
 		updater: (s: PluginSettings) => PluginSettings,
 	): Promise<void> {
+		// This saves and applies everything, a pending updateSettingsSoon() too.
+		this.applySoon.cancel();
+		this.applyPending = false;
 		this.settings = updater(this.settings);
 		await this.saveData(this.settings);
 		this.forEachBody((body) => this.markBody(body));
 		this.app.workspace.updateOptions();
 		syncCustomMarkerCommands(this, () => this.settings, this.customCommands);
+	}
+
+	/**
+	 * Changes settings now, and saves and applies them once changes pause for
+	 * 400 ms. For a change that repeats while a key is held, such as moving a
+	 * marker with Alt+arrow, which would otherwise write data.json and
+	 * reconfigure every editor on each key repeat.
+	 */
+	updateSettingsSoon(updater: (s: PluginSettings) => PluginSettings): void {
+		this.settings = updater(this.settings);
+		this.applyPending = true;
+		this.applySoon();
 	}
 
 	async resetSettings(): Promise<void> {

@@ -157,9 +157,11 @@ export function buildRowInputs(
 	} else {
 		triggerInput.addEventListener("input", () => {
 			draft.trigger = triggerInput.value;
+			draft.invalidTrigger = false;
+			showInvalid();
 			updatePreview();
 		});
-		triggerInput.addEventListener("blur", opts.onBlur);
+		triggerInput.addEventListener("blur", save);
 	}
 
 	const labelInput = row1.createEl("input", {
@@ -172,9 +174,29 @@ export function buildRowInputs(
 	} else {
 		labelInput.addEventListener("input", () => {
 			draft.label = labelInput.value;
+			draft.invalidLabel = false;
+			showInvalid();
 		});
-		labelInput.addEventListener("blur", opts.onBlur);
+		labelInput.addEventListener("blur", save);
 	}
+
+	// The fields the last save rejected (draft.invalid*). A save flags them
+	// before its first await, so they can be shown right after it starts.
+	function showInvalid(): void {
+		for (const [input, invalid] of [
+			[triggerInput, draft.invalidTrigger === true],
+			[labelInput, draft.invalidLabel === true],
+		] as const) {
+			input.toggleClass("mr-settings-input--invalid", invalid);
+			if (invalid) input.setAttr("aria-invalid", "true");
+			else input.removeAttribute("aria-invalid");
+		}
+	}
+	function save(): void {
+		opts.onBlur();
+		showInvalid();
+	}
+	showInvalid();
 
 	if (opts.autofocus) {
 		window.requestAnimationFrame(() => triggerInput.focus());
@@ -194,7 +216,7 @@ export function buildRowInputs(
 				draft.icon = icon;
 				updateIconButton(iconBtn, icon);
 				updatePreview();
-				opts.onBlur();
+				save();
 			}).open();
 		});
 	}

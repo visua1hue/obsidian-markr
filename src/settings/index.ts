@@ -9,11 +9,23 @@ import {
 } from "obsidian";
 import type MarkrPlugin from "../main";
 import { editMode } from "./markerDraft";
-import { MarkerEditor, customMarkers, priorityMarkers } from "./markerEditor";
+import {
+	MARKER_ID_ATTR,
+	MarkerEditor,
+	customMarkers,
+	priorityMarkers,
+} from "./markerEditor";
 import { openSettingsTab } from "./internals";
 import { autocompleteKeyError, type PluginSettings } from "./types";
 
 const MARKERS_GROUP_CLS = "mr-markers-group";
+/**
+ * On the groups below the built-in rows: the custom marker list and the
+ * creator. styles.css joins them to the group above.
+ */
+const MARKERS_CONTINUED_CLS = "mr-markers-continued";
+/** On the custom marker list, whose rows have a drag handle. */
+const MARKERS_LIST_CLS = "mr-markers-list";
 /** On the Autocomplete key row: no divider above it, a one-character field. */
 const KEY_ROW_CLS = "mr-setting-joined";
 /** The key row's description, which shows its validation error in place. */
@@ -23,6 +35,13 @@ const AUTOCOMPLETE_KEY_DESC = "Keep typing to filter. Default ;";
 export class MarkrSettingTab extends PluginSettingTab {
 	plugin: MarkrPlugin;
 	private readonly editor: MarkerEditor;
+	/**
+	 * A drag handle is pressed. Obsidian takes a drag's start index from the
+	 * rows shown at pointerdown but calls the onReorder of the latest render
+	 * at drop, so redraws wait until the pointer is released.
+	 */
+	private dragHeld = false;
+	private redrawAfterDrag = false;
 
 	constructor(app: App, plugin: MarkrPlugin) {
 		super(app, plugin);
@@ -45,6 +64,20 @@ export class MarkrSettingTab extends PluginSettingTab {
 			input.value = this.plugin.settings.behavior.autocompleteKey;
 			input.dispatchEvent(new Event("input", { bubbles: true }));
 		});
+		this.containerEl.addEventListener(
+			"pointerdown",
+			(evt) => {
+				const target = evt.targetNode;
+				if (target?.instanceOf(Element) && target.closest(".mod-drag-handle")) {
+					this.dragHeld = true;
+				}
+			},
+			true,
+		);
+		// Capture on the window runs before Obsidian's own pointerup handling,
+		// which calls onReorder when the row moved.
+		plugin.registerDomEvent(window, "pointerup", () => this.releaseDrag(), true);
+		plugin.registerDomEvent(window, "pointercancel", () => this.releaseDrag(), true);
 		// Rows edit the colors of the current mode, so a theme switch while
 		// the tab is open has to redraw them. css-change also fires for snippet
 		// toggles; those leave the mode alone and skip the redraw.
@@ -55,18 +88,14 @@ export class MarkrSettingTab extends PluginSettingTab {
 				if (mode === shownMode) return;
 				shownMode = mode;
 				if (!this.containerEl.isShown()) return;
-				// Blur first so a half-typed edit saves through its row's onBlur;
-				// the save updates settings synchronously, before the redraw reads them.
-				const focused = this.containerEl.doc.activeElement;
-				if (focused?.instanceOf(HTMLElement) && this.containerEl.contains(focused)) {
-					focused.blur();
-				}
+				this.blurFocusedControl();
 				this.redisplayPreservingScroll();
 			}),
 		);
 	}
 
 	override hide(): void {
+		this.editor.discardUnsavedDrafts();
 		this.editor.closeCreator();
 	}
 
@@ -121,6 +150,8 @@ export class MarkrSettingTab extends PluginSettingTab {
 					...settings,
 					priority: { enabled: value as boolean },
 				}));
+				// Adds or removes the built-in rows (priorityItems).
+				this.redisplayPreservingScroll();
 				return;
 			case "behavior.hideMarkerWhenCursorAway":
 				await this.plugin.updateSettings((settings: PluginSettings) => ({
@@ -254,46 +285,125 @@ export class MarkrSettingTab extends PluginSettingTab {
 						button.onClick(() => this.editor.openCreator());
 					},
 				],
-				items: this.markerItems(),
+				items: this.priorityItems(),
 			},
+			...this.customMarkerGroups(),
 		];
 	}
 
-	private markerItems(): SettingGroupItem[] {
-		const items: SettingGroupItem[] = [];
+	/**
+	 * Left out while priority markers are off, not hidden with `visible`:
+	 * Obsidian hides a group whose rows are all hidden, heading and "+" too.
+	 */
+	private priorityItems(): SettingGroupItem[] {
+		if (!this.plugin.settings.priority.enabled) return [];
+		return priorityMarkers(this.plugin.settings.markers).map((marker) => ({
+			name: marker.label,
+			searchable: false,
+			render: (setting: Setting) => {
+				this.editor.configurePrioritySetting(setting, marker);
+			},
+		}));
+	}
 
-		for (const marker of priorityMarkers(this.plugin.settings.markers)) {
-			items.push({
-				name: marker.label,
-				searchable: false,
-				visible: () => this.plugin.settings.priority.enabled,
-				render: (setting: Setting) => {
-					this.editor.configurePrioritySetting(setting, marker);
-				},
-			});
-		}
+	/**
+	 * Custom rows go in a list of their own, below the built-in rows. A list
+	 * puts a drag handle on every row, so the built-in rows and the creator
+	 * stay out of it. Its drag counts only shown rows while Alt+arrow counts
+	 * hidden ones too, so no row in it may be hidden with `visible`.
+	 */
+	private customMarkerGroups(): SettingDefinitionItem[] {
+		const markers = customMarkers(this.plugin.settings.markers);
+		// The order the list shows, which onReorder's indices refer to.
+		const shownIds = markers.map((m) => m.id);
+		const groups: SettingDefinitionItem[] = [];
 
-		for (const marker of customMarkers(this.plugin.settings.markers)) {
-			items.push({
-				name: marker.label,
+		// Also while empty, so the creator group after it keeps its place in
+		// the list of groups. Obsidian keys groups without a heading by
+		// position, and a new key rebuilds the creator row mid-edit.
+		groups.push({
+			type: "list",
+			cls: `${MARKERS_CONTINUED_CLS} ${MARKERS_LIST_CLS}`,
+			visible: markers.length > 0,
+			onReorder: (from: number, to: number) => this.onReorder(shownIds, from, to),
+			items: markers.map((marker) => ({
+				// Obsidian keys rows by name, and labels saved before they had
+				// to differ can repeat. The row clears its name, so it never shows.
+				name: marker.id,
 				searchable: false,
 				render: (setting: Setting) => {
 					this.editor.configureCustomSetting(setting, marker);
 				},
-			});
-		}
+			})),
+		});
 
 		if (this.editor.isCreatorOpen) {
-			items.push({
-				name: "New marker",
-				searchable: false,
-				render: (setting: Setting) => {
-					this.editor.configureCreatorSetting(setting);
-				},
+			groups.push({
+				type: "group",
+				cls: MARKERS_CONTINUED_CLS,
+				items: [
+					{
+						name: "New marker",
+						searchable: false,
+						render: (setting: Setting) => {
+							this.editor.configureCreatorSetting(setting);
+						},
+					},
+				],
 			});
 		}
 
-		return items;
+		return groups;
+	}
+
+	private onReorder(shownIds: readonly string[], from: number, to: number): void {
+		const focusedId = this.containerEl.doc.activeElement
+			?.closest(`[${MARKER_ID_ATTR}]`)
+			?.getAttribute(MARKER_ID_ATTR);
+		this.blurFocusedControl();
+		const saved = this.editor.reorderCustom(shownIds, from, to);
+		// Right away, and without putting the scroll back: Obsidian then
+		// focuses the row at `to` and scrolls it into view. A drag has already
+		// moved the row, so when nothing was saved this puts it back.
+		this.redrawAfterDrag = false;
+		this.update();
+		// Obsidian's focus went to whatever row now sits at `to`.
+		if (!saved && focusedId) {
+			window.setTimeout(() => this.focusMarkerRow(focusedId));
+		}
+	}
+
+	private focusMarkerRow(markerId: string): void {
+		const row = this.containerEl.querySelector<HTMLElement>(
+			`[${MARKER_ID_ATTR}="${CSS.escape(markerId)}"]`,
+		);
+		if (!row) return;
+		row.focus({ preventScroll: true });
+		row.scrollIntoView({ block: "nearest" });
+	}
+
+	/** Runs the redraw a drag held back, after Obsidian handled the drop. */
+	private releaseDrag(): void {
+		if (!this.dragHeld) return;
+		this.dragHeld = false;
+		if (!this.redrawAfterDrag) return;
+		window.setTimeout(() => {
+			if (!this.redrawAfterDrag) return;
+			this.redrawAfterDrag = false;
+			this.redisplayPreservingScroll();
+		});
+	}
+
+	/**
+	 * Blurs the focused field in this tab, so a half-typed edit saves through
+	 * its row's onBlur. The save updates settings synchronously, before a
+	 * redraw or a reorder reads them.
+	 */
+	private blurFocusedControl(): void {
+		const focused = this.containerEl.doc.activeElement;
+		if (focused?.instanceOf(HTMLElement) && this.containerEl.contains(focused)) {
+			focused.blur();
+		}
 	}
 
 	/**
@@ -315,6 +425,10 @@ export class MarkrSettingTab extends PluginSettingTab {
 	}
 
 	private redisplayPreservingScroll(): void {
+		if (this.dragHeld) {
+			this.redrawAfterDrag = true;
+			return;
+		}
 		const restoreScrollTop = this.getScrollContainer()?.scrollTop ?? null;
 		this.update();
 		if (restoreScrollTop !== null) {

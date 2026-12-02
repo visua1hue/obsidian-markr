@@ -31,6 +31,9 @@ const PRIORITY_ORDER: Record<
 	number
 > = { p1: 1, p2: 2, p3: 3 };
 
+/** On each custom row: its marker id, to find the row after a redraw. */
+export const MARKER_ID_ATTR = "data-marker-id";
+
 // ── Marker list helpers ────────────────────────────────────────────────────
 
 export function priorityMarkers(
@@ -50,6 +53,45 @@ export function customMarkers(
 	return markers.filter(
 		(m): m is Extract<MarkerDef, { kind: "custom" }> => m.kind === "custom",
 	);
+}
+
+/**
+ * Puts custom markers in the order of `ids`. Custom markers missing from `ids`,
+ * such as one created since, follow in their saved order; ids without a marker,
+ * such as a deleted one, are skipped. Priority markers keep their array slots,
+ * wherever a hand edit put them. Null when custom ids repeat (only a hand edit
+ * does that), since an order by id can't tell those markers apart.
+ */
+export function orderCustomMarkers(
+	markers: readonly MarkerDef[],
+	ids: readonly string[],
+): MarkerDef[] | null {
+	const custom = customMarkers(markers);
+	const byId = new Map(custom.map((m) => [m.id, m]));
+	if (byId.size !== custom.length) return null;
+	const listed = new Set(ids);
+	const ordered: MarkerDef[] = [];
+	for (const id of ids) {
+		const marker = byId.get(id);
+		if (marker) ordered.push(marker);
+	}
+	ordered.push(...custom.filter((m) => !listed.has(m.id)));
+	let next = 0;
+	return markers.map((m) => (m.kind === "custom" ? ordered[next++]! : m));
+}
+
+// ── Draft validation flags ─────────────────────────────────────────────────
+
+function clearInvalid(draft: CustomMarkerDraft): void {
+	draft.invalidTrigger = false;
+	draft.invalidLabel = false;
+}
+
+/** Flags an empty trigger or label, without a notice. True when one is empty. */
+function flagEmpty(draft: CustomMarkerDraft): boolean {
+	draft.invalidTrigger = !draft.trigger.trim();
+	draft.invalidLabel = !draft.label.trim();
+	return draft.invalidTrigger || draft.invalidLabel;
 }
 
 // ── Animation helper ───────────────────────────────────────────────────────
@@ -85,7 +127,18 @@ function animateOut(
 // every discarded row in memory until the plugin unloads.
 export class MarkerEditor {
 	private creatorOpen = false;
+	/**
+	 * Set on open, cleared by the creator's first render. Later redraws, such
+	 * as after a reorder, leave focus where it is.
+	 */
+	private focusCreator = false;
 	private creatorDraft: CustomMarkerDraft = { ...DEFAULT_DRAFT };
+	/**
+	 * Row edits that couldn't be saved yet, such as an empty or taken label, by
+	 * marker id. A redraw (after a reorder or a delete) shows them again instead
+	 * of the saved values. Cleared when the tab closes.
+	 */
+	private readonly unsavedDrafts = new Map<string, CustomMarkerDraft>();
 	private creatorRefs: CreatorRefs | null = null;
 
 	constructor(
@@ -96,6 +149,11 @@ export class MarkerEditor {
 
 	get isCreatorOpen(): boolean {
 		return this.creatorOpen;
+	}
+
+	/** Called when the tab closes: unsaved row edits are given up, as before. */
+	discardUnsavedDrafts(): void {
+		this.unsavedDrafts.clear();
 	}
 
 	/** Called at the start of every settings render. */
@@ -120,6 +178,7 @@ export class MarkerEditor {
 	openCreator(): void {
 		if (this.creatorOpen) return;
 		this.creatorOpen = true;
+		this.focusCreator = true;
 		this.redisplay();
 	}
 
@@ -168,12 +227,17 @@ export class MarkerEditor {
 			"mr-settings-marker-row",
 			"mr-settings-marker-row--custom",
 		);
+		setting.settingEl.setAttr(MARKER_ID_ATTR, marker.id);
 
 		setting.nameEl.empty();
 		setting.descEl.empty();
 
 		const badgeEl = buildMarkerBadge(marker);
-		const draft = draftFromMarker(marker, editMode());
+		const mode = editMode();
+		const unsaved = this.unsavedDrafts.get(marker.id);
+		// An unsaved edit holds the colors of the mode it was made in.
+		const draft = unsaved?.mode === mode ? unsaved : draftFromMarker(marker, mode);
+		if (draft !== unsaved) this.unsavedDrafts.delete(marker.id);
 
 		const { actions } = buildRowInputs(this.app, setting.controlEl, draft, {
 			disabled: false,
@@ -240,7 +304,7 @@ export class MarkerEditor {
 			badgeEl,
 			rowEl: setting.settingEl,
 			onBlur: () => { void this.maybeCommitCreator(); },
-			autofocus: true,
+			autofocus: this.focusCreator,
 		});
 
 		const cancelBtn = actions.createEl("button", {
@@ -253,8 +317,32 @@ export class MarkerEditor {
 		});
 
 		this.creatorRefs = { rowEl: setting.settingEl, previewEl: badgeEl };
+		this.focusCreator = false;
 
 		return setting;
+	}
+
+	/**
+	 * Saves a move in the custom marker list and returns whether it saved.
+	 * `shownIds` are the custom marker ids in the order the list shows them,
+	 * which `from` and `to` index. The move is applied by id, so a marker
+	 * created or deleted since that render doesn't shift it onto another one.
+	 * Saves through updateSettingsSoon: Alt+arrow repeats while held.
+	 */
+	reorderCustom(shownIds: readonly string[], from: number, to: number): boolean {
+		const movedId = shownIds[from];
+		if (movedId === undefined || to < 0 || to >= shownIds.length || from === to) {
+			return false;
+		}
+		const ids = shownIds.filter((id) => id !== movedId);
+		ids.splice(to, 0, movedId);
+		const markers = orderCustomMarkers(this.plugin.settings.markers, ids);
+		const stillSaved = customMarkers(this.plugin.settings.markers).some(
+			(m) => m.id === movedId,
+		);
+		if (!markers || !stillSaved) return false;
+		this.plugin.updateSettingsSoon((settings: PluginSettings) => ({ ...settings, markers }));
+		return true;
 	}
 
 	// ── Private: creator ───────────────────────────────────────────────────
@@ -281,26 +369,44 @@ export class MarkerEditor {
 		markerId: string,
 		draft: CustomMarkerDraft,
 	): Promise<void> {
-		if (!draft.trigger.trim() || !draft.label.trim()) return;
-
 		const marker = customMarkers(this.plugin.settings.markers).find(
 			(m) => m.id === markerId,
 		);
-		if (!marker) return;
+		if (!marker) {
+			this.unsavedDrafts.delete(markerId);
+			return;
+		}
 		// This row didn't pick another icon: keep the one saved now, which a
 		// file rename may have changed since the row was built.
 		if (draft.icon === draft.savedIcon) draft.icon = draft.savedIcon = marker.icon ?? "";
-		if (isDraftEqual(draft, draftFromMarker(marker, draft.mode))) return;
+		clearInvalid(draft);
+		if (isDraftEqual(draft, draftFromMarker(marker, draft.mode))) {
+			this.unsavedDrafts.delete(markerId);
+			return;
+		}
+		// Kept until the save below succeeds; every return before it leaves the
+		// edit unsaved.
+		this.unsavedDrafts.set(markerId, draft);
+		if (flagEmpty(draft)) return;
 
 		const parsed = parseDraft(draft);
 		if (!parsed) return;
 
 		if (this.hasTriggerConflict(parsed.trigger, markerId)) {
 			new Notice(`Trigger "${parsed.trigger}" is already in use.`);
+			draft.invalidTrigger = true;
+			return;
+		}
+		// Only a changed label is checked, so markers that already share one
+		// from before labels had to differ still save their other edits.
+		if (parsed.label !== marker.label && !this.isLabelFree(parsed.label, markerId)) {
+			draft.invalidLabel = true;
 			return;
 		}
 
-		await this.plugin.updateSettings((settings: PluginSettings) => ({
+		// updateSettings changes settings before its first await, so the draft
+		// is saved from here on, also for a redraw before the write finishes.
+		const saved = this.plugin.updateSettings((settings: PluginSettings) => ({
 			...settings,
 			markers: settings.markers.map((e) =>
 				e.kind === "custom" && e.id === markerId
@@ -315,17 +421,28 @@ export class MarkerEditor {
 					: e,
 			),
 		}));
+		this.unsavedDrafts.delete(markerId);
+		await saved;
 		draft.savedIcon = parsed.icon ?? "";
 	}
 
 	private async maybeCommitCreator(): Promise<void> {
-		if (!this.creatorDraft.trigger.trim() || !this.creatorDraft.label.trim()) return;
+		const draft = this.creatorDraft;
+		clearInvalid(draft);
+		// Nothing typed yet: no field is marked, the row just opened.
+		if (!draft.trigger.trim() && !draft.label.trim()) return;
+		if (flagEmpty(draft)) return;
 
-		const parsed = parseDraft(this.creatorDraft);
+		const parsed = parseDraft(draft);
 		if (!parsed) return;
 
 		if (this.hasTriggerConflict(parsed.trigger)) {
 			new Notice(`Trigger "${parsed.trigger}" is already in use.`);
+			draft.invalidTrigger = true;
+			return;
+		}
+		if (!this.isLabelFree(parsed.label)) {
+			draft.invalidLabel = true;
 			return;
 		}
 
@@ -357,6 +474,27 @@ export class MarkerEditor {
 				continue;
 			if (marker.trigger === trigger) return true;
 		}
+		return false;
+	}
+
+	/**
+	 * Whether no other marker has `label`, else false after a notice. Labels
+	 * name the marker's command and its autocomplete entry, which both match
+	 * without case, so "Todo" and "todo" count as the same label. Built-in
+	 * labels count even while priority markers are off and their rows are
+	 * hidden: their commands stay.
+	 */
+	private isLabelFree(label: string, ignoreId?: string): boolean {
+		const wanted = label.toLowerCase();
+		const taken = this.plugin.settings.markers.find(
+			(marker) => marker.id !== ignoreId && marker.label.toLowerCase() === wanted,
+		);
+		if (!taken) return true;
+		new Notice(
+			taken.kind === "priority"
+				? `Label "${label}" is reserved for a built-in marker`
+				: `Label "${label}" is already in use`,
+		);
 		return false;
 	}
 

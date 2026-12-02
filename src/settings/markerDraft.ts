@@ -32,6 +32,12 @@ export interface CustomMarkerDraft {
 	fg?: string;
 	badgeBg?: string;
 	inherited: { bg?: string; fg?: string; badgeBg?: string };
+	/**
+	 * The field the last save attempt rejected, shown with a red border until
+	 * the field is edited. An empty field shows it only while not focused.
+	 */
+	invalidTrigger?: boolean;
+	invalidLabel?: boolean;
 }
 
 export const DEFAULT_DRAFT: CustomMarkerDraft = {
@@ -65,7 +71,10 @@ function definedPair(bg: string | undefined, fg: string | undefined): ColorPair 
 	return pair;
 }
 
-/** The draft's trigger, label and icon ready to save, or null after a notice. */
+/**
+ * The draft's trigger, label and icon ready to save, or null after a notice,
+ * with the rejected field flagged on the draft.
+ */
 export function parseDraft(
 	draft: CustomMarkerDraft,
 ): { trigger: Trigger; label: string; icon: string | null } | null {
@@ -78,11 +87,13 @@ export function parseDraft(
 		trigger = makeTrigger(triggerText);
 	} catch (e) {
 		new Notice(e instanceof Error ? e.message : "Invalid trigger.");
+		draft.invalidTrigger = true;
 		return null;
 	}
 
 	if (!label) {
 		new Notice("Label is required.");
+		draft.invalidLabel = true;
 		return null;
 	}
 
