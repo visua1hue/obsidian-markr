@@ -126,7 +126,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 			label: "Critical",
 			color: {
 				kind: "split",
-				light: { bg: "#FFC4CA", fg: "#7A1F25" },
+				light: { bg: "#FFC4CA", fg: "#9F1239" },
 				dark: { bg: "#A8434F", fg: "#FFC4CA" },
 			},
 			icon: null,
@@ -138,7 +138,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 			label: "Urgent",
 			color: {
 				kind: "split",
-				light: { bg: "#FFC4CA", fg: "#7A1F25" },
+				light: { bg: "#FFC4CA", fg: "#9F1239" },
 				dark: { bg: "#A8434F", fg: "#FFC4CA" },
 			},
 			icon: null,
@@ -150,7 +150,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 			label: "Important",
 			color: {
 				kind: "split",
-				light: { bg: "#FFC4CA", fg: "#7A1F25" },
+				light: { bg: "#FFC4CA", fg: "#9F1239" },
 				dark: { bg: "#A8434F", fg: "#FFC4CA" },
 			},
 			icon: null,
