@@ -109,8 +109,6 @@ class VaultIconStore {
 				loaded = { mtime, error: e instanceof Error ? e.message : String(e) };
 			}
 		}
-		// For debugging only: the picker hides files that can't be used.
-		if ("error" in loaded) console.warn(`Markr: can't use ${file.path} as an icon: ${loaded.error}`);
 		// Saved again while it was read: the content may belong to either
 		// version, so it isn't cached. The save's modify event reads it again.
 		if (!this.app || file.stat.mtime !== mtime) return loaded;
