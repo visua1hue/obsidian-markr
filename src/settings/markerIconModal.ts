@@ -1,4 +1,14 @@
-import { App, FuzzyMatch, FuzzySuggestModal, Platform, TFile, getIconIds, setIcon } from "obsidian";
+import {
+	App,
+	type EventRef,
+	FuzzyMatch,
+	FuzzySuggestModal,
+	Platform,
+	type TAbstractFile,
+	TFile,
+	getIconIds,
+	setIcon,
+} from "obsidian";
 
 import { drawIcon, isSvgFile, vaultIconFor, vaultIcons } from "../icons/vaultIcons";
 
@@ -36,6 +46,8 @@ export class IconPickerModal extends FuzzySuggestModal<IconItem> {
 	 * this, files checked in the background appear on the next keystroke.
 	 */
 	private navigated = false;
+	/** Vault listeners while the picker is open. */
+	private vaultRefs: EventRef[] = [];
 
 	constructor(
 		app: App,
@@ -49,6 +61,29 @@ export class IconPickerModal extends FuzzySuggestModal<IconItem> {
 		this.modalEl.addEventListener("mousemove", () => {
 			this.navigated = true;
 		});
+	}
+
+	override onOpen(): Promise<void> | void {
+		// An SVG added, removed, renamed or edited while the picker is open,
+		// such as by sync, shows up without reopening it.
+		const { vault } = this.app;
+		const onChange = (file: TAbstractFile, oldPath?: string) => {
+			const svg = file instanceof TFile && isSvgFile(file);
+			if (svg || oldPath?.toLowerCase().endsWith(".svg")) this.refresh();
+		};
+		this.vaultRefs = [
+			vault.on("create", (file) => onChange(file)),
+			vault.on("delete", (file) => onChange(file)),
+			vault.on("modify", (file) => onChange(file)),
+			vault.on("rename", onChange),
+		];
+		return super.onOpen();
+	}
+
+	override onClose(): void {
+		for (const ref of this.vaultRefs) this.app.vault.offref(ref);
+		this.vaultRefs = [];
+		super.onClose();
 	}
 
 	override getItems(): IconItem[] {
@@ -136,8 +171,14 @@ export class IconPickerModal extends FuzzySuggestModal<IconItem> {
 		} finally {
 			this.checking = false;
 		}
-		// Rebuilt with the files just checked. Runs getItems() again with the
-		// current query, or on the next keystroke once the selection moved.
+		this.refresh();
+	}
+
+	/**
+	 * Rebuilds the list. Runs getItems() again with the current query now, or
+	 * on the next keystroke once the selection moved.
+	 */
+	private refresh(): void {
 		this.items = null;
 		if (!this.navigated) this.inputEl.dispatchEvent(new Event("input"));
 	}
