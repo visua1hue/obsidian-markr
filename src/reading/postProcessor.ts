@@ -1,6 +1,12 @@
+import type { MarkdownPostProcessorContext } from "obsidian";
 import { drawIcon } from "../icons/vaultIcons";
 import type { PluginSettings } from "../settings/types";
-import { Matcher, type MatchResult } from "../editor/matcher";
+import {
+	LIST_PREFIX,
+	Matcher,
+	type MatchResult,
+	matchListLine,
+} from "../editor/matcher";
 import { markerCssVars } from "../theme/cssVars";
 import { drawPriorityGlyph } from "../theme/priorityGlyph";
 
@@ -27,8 +33,10 @@ export function buildPostProcessor(getSettings: () => PluginSettings) {
 	// Obsidian calls the post-processor once per rendered section; build the
 	// trie once per settings object, as the editor extension does.
 	let cache: { settings: PluginSettings; matcher: Matcher } | null = null;
+	/** The note split into lines, kept while sections of one render share it. */
+	let source: { text: string; lines: string[] } | null = null;
 
-	return (el: HTMLElement): void => {
+	return (el: HTMLElement, ctx: MarkdownPostProcessorContext): void => {
 		const settings = getSettings();
 		if (!settings.performance.applyInReadingView) return;
 		if (cache?.settings !== settings) {
@@ -36,8 +44,21 @@ export function buildPostProcessor(getSettings: () => PluginSettings) {
 		}
 		const { matcher } = cache;
 
+		// The item's markdown line, or null where Obsidian gives no section
+		// info (embeds, hover previews) or the line isn't a list line.
+		const sourceLine = (li: HTMLLIElement): string | null => {
+			const attr = li.getAttribute("data-line");
+			const info = ctx.getSectionInfo(el);
+			if (attr === null || !info) return null;
+			if (source?.text !== info.text) {
+				source = { text: info.text, lines: info.text.split("\n") };
+			}
+			const line = source.lines[info.lineStart + Number(attr)];
+			return line !== undefined && LIST_PREFIX.test(line) ? line : null;
+		};
+
 		el.querySelectorAll<HTMLLIElement>("li").forEach((li) => {
-			renderRow(li, matcher, settings);
+			renderRow(li, matcher, settings, sourceLine);
 		});
 	};
 }
@@ -46,6 +67,7 @@ function renderRow(
 	li: HTMLLIElement,
 	matcher: Matcher,
 	settings: PluginSettings,
+	sourceLine: (li: HTMLLIElement) => string | null,
 ): void {
 	if (li.hasAttribute(PROCESSED_ATTR)) return;
 
@@ -57,6 +79,13 @@ function renderRow(
 
 	const match = matchTrigger(leadText.textContent, matcher);
 	if (!match) return;
+
+	// Rendered text loses markdown: "==! x==", "\! x" and "&#33; x" all start
+	// with "!". Live Preview matches the markdown line, so match it here too.
+	const line = sourceLine(li);
+	if (line !== null && matchListLine(line, matcher)?.trigger !== match.trigger) {
+		return;
+	}
 
 	stripTrigger(leadText, match);
 
