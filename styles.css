@@ -225,6 +225,13 @@ li[data-mr-row="task"]:not(.mr-rv-li) .mr-rv-row {
 	--mr-band-paint: transparent;
 }
 
+/* Loose task whose label ends in a line break: the lead <p> holds both lines,
+   so its band stops after the first, like the tight task ::before above. */
+li[data-mr-row="task"].mr-rv-break:not(.mr-rv-li) > p:first-of-type::after {
+	inset-block-end: auto;
+	height: calc(1lh - 4px);
+}
+
 /* Numbered items with nested content: extend .mr-rv-row left via negative
    margin to cover the ::marker counter (matches the 3ch ::before width used
    by mr-rv-li numbered items). display:block on the row makes neg-margin work;
@@ -232,6 +239,13 @@ li[data-mr-row="task"]:not(.mr-rv-li) .mr-rv-row {
 li[data-mr-row="numbered"]:not(.mr-rv-li) .mr-rv-row {
 	margin-inline-start: -3ch;
 	padding-inline-start: 3ch;
+}
+
+/* An item whose label ends in a line break gets no mr-rv-li, so the band stays
+   on the block .mr-rv-row. That row already ends the line; the <br> after it
+   would add an empty one. The inline task row keeps its <br>. */
+.mr-rv-row:not(.mr-rv-row--task) + br {
+	display: none;
 }
 
 /* Task .mr-rv-row is inline so it sits beside the checkbox without a flex

@@ -102,14 +102,17 @@ function renderRow(
 	li.setCssProps(markerCssVars(match.def.color));
 
 	// mr-rv-li: full-band on <li> only for single-line items (pCount ≤ 1, no
-	// nested list). Items with nested lists keep band scoped to label row only
-	// (task → lead <p>; numbered → .mr-rv-row neg-margin) to avoid tinting
-	// nested content.
+	// nested list, no <br> after the label). Other items keep band scoped to
+	// label row only (task → lead <p> or 1lh ::before; others → .mr-rv-row) to
+	// avoid tinting nested content or the item's next lines, as Live Preview.
 	const pCount = li.querySelectorAll(":scope > p").length;
 	const hasNested = !!li.querySelector(":scope > ul, :scope > ol");
-	if (pCount <= 1 && !hasNested) {
+	const hasLineBreak = row.nextSibling?.nodeName === "BR";
+	if (pCount <= 1 && !hasNested && !hasLineBreak) {
 		li.classList.add("mr-rv-li");
 	}
+	// Marked so a loose task's lead-<p> band can stop at the first line.
+	if (hasLineBreak) li.classList.add("mr-rv-break");
 	// No <p> child: a tight list item. Marked here so styles.css needs no :has.
 	if (pCount === 0) li.classList.add("mr-rv-tight");
 }
