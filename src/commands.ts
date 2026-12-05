@@ -5,26 +5,25 @@ const PRIORITY_ORDER = ["p1", "p2", "p3"] as const;
 
 interface LineParts {
 	prefix: string;
-	body: string;
-	existing: { def: MarkerDef; trigger: string } | null;
+	existing: {
+		def: MarkerDef;
+		/** The trigger and the one space or tab after it, if any. */
+		chunk: string;
+	} | null;
 }
 
 function parseLine(text: string, matcher: Matcher): LineParts | null {
 	const m = LIST_PREFIX.exec(text);
 	if (!m) return null;
 	const prefix = m[0];
-	const rest = text.slice(prefix.length);
 	const match = matchListLine(text, matcher);
-	if (match) {
-		const after = match.offset + match.trigger.length;
-		const skip = text[after] === " " ? 1 : 0;
-		return {
-			prefix,
-			body: text.slice(after + skip),
-			existing: { def: match.def, trigger: match.trigger },
-		};
-	}
-	return { prefix, body: rest, existing: null };
+	if (!match) return { prefix, existing: null };
+	// A trigger can end the line. Taking a space that isn't there would make
+	// the range end past the line, and Obsidian doesn't clamp it: the
+	// replacement would take the line break and join the next line.
+	const after = match.offset + match.trigger.length;
+	const end = text[after] === " " || text[after] === "\t" ? after + 1 : after;
+	return { prefix, existing: { def: match.def, chunk: text.slice(match.offset, end) } };
 }
 
 /**
@@ -71,12 +70,11 @@ function applyMarker(
 	const text = editor.getLine(lineNum);
 	const parts = parseLine(text, new Matcher(getSettings()));
 	if (!parts) return;
-	const oldChunk = parts.existing ? `${parts.existing.trigger} ` : "";
 	rewriteTriggerRegion(
 		editor,
 		lineNum,
 		parts.prefix,
-		oldChunk,
+		parts.existing?.chunk ?? "",
 		`${def.trigger} `,
 	);
 }
@@ -86,13 +84,7 @@ function removeMarker(editor: Editor, getSettings: () => PluginSettings): void {
 	const text = editor.getLine(lineNum);
 	const parts = parseLine(text, new Matcher(getSettings()));
 	if (!parts || !parts.existing) return;
-	rewriteTriggerRegion(
-		editor,
-		lineNum,
-		parts.prefix,
-		`${parts.existing.trigger} `,
-		"",
-	);
+	rewriteTriggerRegion(editor, lineNum, parts.prefix, parts.existing.chunk, "");
 }
 
 const PRIORITY_CYCLE = ["", "!", "!!", "!!!"] as const;
@@ -111,7 +103,7 @@ function cyclePriority(
 
 	const current =
 		parts.existing && parts.existing.def.kind === "priority"
-			? parts.existing.trigger
+			? parts.existing.def.trigger
 			: "";
 	const idx = PRIORITY_CYCLE.indexOf(
 		current as (typeof PRIORITY_CYCLE)[number],
@@ -121,9 +113,8 @@ function cyclePriority(
 		(baseIdx + dir + PRIORITY_CYCLE.length) % PRIORITY_CYCLE.length;
 	const nextTrigger = PRIORITY_CYCLE[nextIdx]!;
 
-	const oldChunk = parts.existing ? `${parts.existing.trigger} ` : "";
 	const newChunk = nextTrigger === "" ? "" : `${nextTrigger} `;
-	rewriteTriggerRegion(editor, lineNum, parts.prefix, oldChunk, newChunk);
+	rewriteTriggerRegion(editor, lineNum, parts.prefix, parts.existing?.chunk ?? "", newChunk);
 }
 
 function findPriorityDef(
