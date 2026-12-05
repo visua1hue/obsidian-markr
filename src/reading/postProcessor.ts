@@ -1,14 +1,14 @@
 import type { MarkdownPostProcessorContext } from "obsidian";
-import { drawIcon } from "../icons/vaultIcons";
 import type { PluginSettings } from "../settings/types";
 import {
 	LIST_PREFIX,
-	Matcher,
+	type Matcher,
 	type MatchResult,
 	matchListLine,
+	matcherFor,
 } from "../editor/matcher";
+import { badgeCssVars, drawBadgeContent, setBadgeTooltip } from "../theme/badge";
 import { markerCssVars } from "../theme/cssVars";
-import { drawPriorityGlyph } from "../theme/priorityGlyph";
 
 /** Marker set on a processed <li> so a re-run of the post-processor (Obsidian
    may invoke it on the same DOM after a re-render) doesn't strip text twice
@@ -30,19 +30,13 @@ interface RowTarget {
 }
 
 export function buildPostProcessor(getSettings: () => PluginSettings) {
-	// Obsidian calls the post-processor once per rendered section; build the
-	// trie once per settings object, as the editor extension does.
-	let cache: { settings: PluginSettings; matcher: Matcher } | null = null;
 	/** The note split into lines, kept while sections of one render share it. */
 	let source: { text: string; lines: string[] } | null = null;
 
 	return (el: HTMLElement, ctx: MarkdownPostProcessorContext): void => {
 		const settings = getSettings();
 		if (!settings.performance.applyInReadingView) return;
-		if (cache?.settings !== settings) {
-			cache = { settings, matcher: new Matcher(settings) };
-		}
-		const { matcher } = cache;
+		const matcher = matcherFor(settings);
 
 		// The item's markdown line, or null where Obsidian gives no section
 		// info (embeds, hover previews) or the line isn't a list line.
@@ -163,16 +157,10 @@ function matchTrigger(
 	matcher: Matcher,
 ): (MatchResult & { triggerEnd: number; skipSpace: number }) | null {
 	const leading = /^\s*/.exec(text)![0].length;
-	const firstChar = text[leading];
-	if (!firstChar || !matcher.firstCharSet().has(firstChar)) return null;
-
-	const match = matcher.matchAt(text, leading);
+	const match = matcher.matchTriggerAt(text, leading);
 	if (!match) return null;
 	const triggerEnd = match.offset + match.trigger.length;
-	const after = text[triggerEnd];
-	if (after !== undefined && !/\s/.test(after)) return null;
-
-	const skipSpace = after === " " ? 1 : 0;
+	const skipSpace = text[triggerEnd] === " " ? 1 : 0;
 	return { ...match, triggerEnd, skipSpace };
 }
 
@@ -192,34 +180,9 @@ function stripTrigger(
 function buildBadge(match: MatchResult, settings: PluginSettings): HTMLElement {
 	const badge = createSpan();
 	badge.className = `mr-badge mr-badge-rv mr-badge-${match.def.id} mr-colorized`;
-	const badgeBg =
-		match.def.badgeBg ??
-		(match.def.kind === "priority" ? "var(--mr-marker-bg)" : undefined);
-	badge.setCssProps(markerCssVars(match.def.color, badgeBg, match.def.badgeBgDark));
-
-	if (match.def.kind === "priority") {
-		badge.classList.add("mr-badge-drawn");
-		badge.appendChild(drawPriorityGlyph(match.def.id));
-	} else if (match.def.icon) {
-		const { trigger } = match;
-		drawIcon(badge, match.def.icon, {
-			drawn: (el) => el.addClass("mr-badge-icon"),
-			missing: (el) => {
-				el.removeClass("mr-badge-icon");
-				el.setText(trigger);
-			},
-		});
-	} else {
-		badge.textContent = match.trigger;
-	}
-
-	if (settings.behavior.showTooltips) {
-		badge.setAttribute("aria-label", match.def.label);
-		badge.setAttribute("data-tooltip-position", "top");
-	} else {
-		badge.setAttribute("aria-hidden", "true");
-	}
-
+	badge.setCssProps(badgeCssVars(match.def));
+	drawBadgeContent(badge, match.def, match.trigger);
+	setBadgeTooltip(badge, settings.behavior.showTooltips ? match.def.label : null);
 	return badge;
 }
 

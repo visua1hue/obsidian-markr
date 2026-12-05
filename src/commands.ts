@@ -1,65 +1,7 @@
 import { type Editor, Plugin } from "obsidian";
-import type { MarkerDef, PluginSettings } from "./settings/types";
-import { LIST_PREFIX, Matcher, matchListLine } from "./editor/matcher";
-const PRIORITY_ORDER = ["p1", "p2", "p3"] as const;
-
-interface LineParts {
-	prefix: string;
-	existing: {
-		def: MarkerDef;
-		/** The trigger and the one space or tab after it, if any. */
-		chunk: string;
-	} | null;
-}
-
-function parseLine(text: string, matcher: Matcher): LineParts | null {
-	const m = LIST_PREFIX.exec(text);
-	if (!m) return null;
-	const prefix = m[0];
-	const match = matchListLine(text, matcher);
-	if (!match) return { prefix, existing: null };
-	// A trigger can end the line. Taking a space that isn't there would make
-	// the range end past the line, and Obsidian doesn't clamp it: the
-	// replacement would take the line break and join the next line.
-	const after = match.offset + match.trigger.length;
-	const end = text[after] === " " || text[after] === "\t" ? after + 1 : after;
-	return { prefix, existing: { def: match.def, chunk: text.slice(match.offset, end) } };
-}
-
-/**
- * Rewrites the trigger region of a line while preserving cursor position
- * in the body. Uses replaceRange on just the changed range so CM6 keeps
- * the cursor stable when it's outside that range.
- */
-export function rewriteTriggerRegion(
-	editor: Editor,
-	lineNum: number,
-	oldPrefix: string,
-	oldTriggerWithSpace: string,
-	newTriggerWithSpace: string,
-): void {
-	const from = { line: lineNum, ch: oldPrefix.length };
-	const to = {
-		line: lineNum,
-		ch: oldPrefix.length + oldTriggerWithSpace.length,
-	};
-	const cursor = editor.getCursor();
-	editor.replaceRange(newTriggerWithSpace, from, to);
-
-	const delta = newTriggerWithSpace.length - oldTriggerWithSpace.length;
-	if (cursor.line === lineNum) {
-		if (cursor.ch >= to.ch) {
-			editor.setCursor({ line: lineNum, ch: cursor.ch + delta });
-		} else if (cursor.ch > from.ch) {
-			editor.setCursor({
-				line: lineNum,
-				ch: from.ch + newTriggerWithSpace.length,
-			});
-		} else {
-			editor.setCursor(cursor);
-		}
-	}
-}
+import { priorityMarkers, type MarkerDef, type PluginSettings } from "./settings/types";
+import { parseLine, rewriteTriggerRegion } from "./editor/lineEdit";
+import { matcherFor } from "./editor/matcher";
 
 function applyMarker(
 	editor: Editor,
@@ -68,7 +10,7 @@ function applyMarker(
 ): void {
 	const lineNum = editor.getCursor().line;
 	const text = editor.getLine(lineNum);
-	const parts = parseLine(text, new Matcher(getSettings()));
+	const parts = parseLine(text, matcherFor(getSettings()));
 	if (!parts) return;
 	rewriteTriggerRegion(
 		editor,
@@ -82,12 +24,10 @@ function applyMarker(
 function removeMarker(editor: Editor, getSettings: () => PluginSettings): void {
 	const lineNum = editor.getCursor().line;
 	const text = editor.getLine(lineNum);
-	const parts = parseLine(text, new Matcher(getSettings()));
+	const parts = parseLine(text, matcherFor(getSettings()));
 	if (!parts || !parts.existing) return;
 	rewriteTriggerRegion(editor, lineNum, parts.prefix, parts.existing.chunk, "");
 }
-
-const PRIORITY_CYCLE = ["", "!", "!!", "!!!"] as const;
 
 function cyclePriority(
 	editor: Editor,
@@ -98,33 +38,21 @@ function cyclePriority(
 	if (!settings.priority.enabled) return;
 	const lineNum = editor.getCursor().line;
 	const text = editor.getLine(lineNum);
-	const parts = parseLine(text, new Matcher(settings));
+	const parts = parseLine(text, matcherFor(settings));
 	if (!parts) return;
 
 	const current =
 		parts.existing && parts.existing.def.kind === "priority"
 			? parts.existing.def.trigger
 			: "";
-	const idx = PRIORITY_CYCLE.indexOf(
-		current as (typeof PRIORITY_CYCLE)[number],
-	);
+	// No marker, then each level from lowest to highest, then back to none.
+	const cycle: string[] = ["", ...priorityMarkers(settings.markers).map((m) => m.trigger)];
+	const idx = cycle.indexOf(current);
 	const baseIdx = idx === -1 ? 0 : idx;
-	const nextIdx =
-		(baseIdx + dir + PRIORITY_CYCLE.length) % PRIORITY_CYCLE.length;
-	const nextTrigger = PRIORITY_CYCLE[nextIdx]!;
+	const nextTrigger = cycle[(baseIdx + dir + cycle.length) % cycle.length]!;
 
 	const newChunk = nextTrigger === "" ? "" : `${nextTrigger} `;
 	rewriteTriggerRegion(editor, lineNum, parts.prefix, parts.existing?.chunk ?? "", newChunk);
-}
-
-function findPriorityDef(
-	settings: PluginSettings,
-	id: (typeof PRIORITY_ORDER)[number],
-): Extract<MarkerDef, { kind: "priority" }> | null {
-	for (const def of settings.markers) {
-		if (def.kind === "priority" && def.id === id) return def;
-	}
-	return null;
 }
 
 /** Command id (without the plugin prefix) for a custom marker. */
@@ -175,12 +103,7 @@ export function registerCommands(
 	plugin: Plugin,
 	getSettings: () => PluginSettings,
 ): void {
-	const initial = getSettings();
-
-	for (const id of PRIORITY_ORDER) {
-		const def = findPriorityDef(initial, id);
-		if (!def) continue;
-
+	for (const def of priorityMarkers(getSettings().markers)) {
 		plugin.addCommand({
 			id: `apply-${def.id}`,
 			name: `Apply "${def.label}" marker`,

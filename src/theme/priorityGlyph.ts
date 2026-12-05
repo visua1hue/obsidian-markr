@@ -1,6 +1,4 @@
-import type { MarkerDef } from "../settings/types";
-
-type PriorityId = Extract<MarkerDef, { kind: "priority" }>["id"];
+import type { PriorityId } from "../settings/types";
 
 /** Bar width and gap per level, in a viewBox 12 units tall and `box` wide.
  *  Fewer marks get wider bars so every level fills the chip evenly. `!!!`

@@ -1,5 +1,10 @@
 import { Plugin, debounce } from "obsidian";
-import { DEFAULT_SETTINGS, type MarkerDef, type PluginSettings } from "./settings/types";
+import {
+	DEFAULT_SETTINGS,
+	priorityMarkers,
+	type MarkerDef,
+	type PluginSettings,
+} from "./settings/types";
 import { MarkrSettingTab } from "./settings";
 import { buildMarkrExtension } from "./editor/viewPlugin";
 import { buildPostProcessor } from "./reading/postProcessor";
@@ -10,11 +15,7 @@ import { MarkerSuggest } from "./editor/markerSuggest";
 // Priority markers aren't user-editable, so a saved copy is never user
 // intent -- always resync from defaults so fixes reach existing vaults.
 function withCurrentPriorityDefaults(markers: readonly MarkerDef[]): MarkerDef[] {
-	const defaults = new Map(
-		DEFAULT_SETTINGS.markers
-			.filter((m): m is Extract<MarkerDef, { kind: "priority" }> => m.kind === "priority")
-			.map((m) => [m.id, m]),
-	);
+	const defaults = new Map(priorityMarkers(DEFAULT_SETTINGS.markers).map((m) => [m.id, m]));
 	return markers.map((m) => (m.kind === "priority" ? (defaults.get(m.id) ?? m) : m));
 }
 

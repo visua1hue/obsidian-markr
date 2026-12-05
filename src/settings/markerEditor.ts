@@ -2,13 +2,9 @@ import { App, Platform, Setting, setIcon } from "obsidian";
 
 import type MarkrPlugin from "../main";
 import { NOTICES, notify } from "../notices";
+import { buildChipBadge } from "../theme/badge";
 import { markerCssVars } from "../theme/cssVars";
-import {
-	buildHotkeyButton,
-	buildMarkerBadge,
-	buildRowInputs,
-	forgetThemeTextColor,
-} from "./markerControls";
+import { buildHotkeyButton, buildRowInputs, forgetThemeTextColor } from "./markerControls";
 import {
 	DEFAULT_DRAFT,
 	badgeFromDraft,
@@ -20,66 +16,23 @@ import {
 	parseDraft,
 	type CustomMarkerDraft,
 } from "./markerDraft";
-import type { MarkerDef, PluginSettings, Trigger } from "./types";
+import {
+	customMarkers,
+	orderCustomMarkers,
+	type CustomMarker,
+	type MarkerDef,
+	type PluginSettings,
+	type PriorityMarker,
+	type Trigger,
+} from "./types";
 
 interface CreatorRefs {
 	rowEl: HTMLElement;
 	previewEl: HTMLElement;
 }
 
-const PRIORITY_ORDER: Record<
-	Extract<MarkerDef, { kind: "priority" }>["id"],
-	number
-> = { p1: 1, p2: 2, p3: 3 };
-
 /** On each custom row: its marker id, to find the row after a redraw. */
 export const MARKER_ID_ATTR = "data-marker-id";
-
-// ── Marker list helpers ────────────────────────────────────────────────────
-
-export function priorityMarkers(
-	markers: readonly MarkerDef[],
-): Extract<MarkerDef, { kind: "priority" }>[] {
-	return markers
-		.filter(
-			(m): m is Extract<MarkerDef, { kind: "priority" }> =>
-				m.kind === "priority",
-		)
-		.sort((a, b) => PRIORITY_ORDER[a.id] - PRIORITY_ORDER[b.id]);
-}
-
-export function customMarkers(
-	markers: readonly MarkerDef[],
-): Extract<MarkerDef, { kind: "custom" }>[] {
-	return markers.filter(
-		(m): m is Extract<MarkerDef, { kind: "custom" }> => m.kind === "custom",
-	);
-}
-
-/**
- * Puts custom markers in the order of `ids`. Custom markers missing from `ids`,
- * such as one created since, follow in their saved order; ids without a marker,
- * such as a deleted one, are skipped. Priority markers keep their array slots,
- * wherever a hand edit put them. Null when custom ids repeat (only a hand edit
- * does that), since an order by id can't tell those markers apart.
- */
-export function orderCustomMarkers(
-	markers: readonly MarkerDef[],
-	ids: readonly string[],
-): MarkerDef[] | null {
-	const custom = customMarkers(markers);
-	const byId = new Map(custom.map((m) => [m.id, m]));
-	if (byId.size !== custom.length) return null;
-	const listed = new Set(ids);
-	const ordered: MarkerDef[] = [];
-	for (const id of ids) {
-		const marker = byId.get(id);
-		if (marker) ordered.push(marker);
-	}
-	ordered.push(...custom.filter((m) => !listed.has(m.id)));
-	let next = 0;
-	return markers.map((m) => (m.kind === "custom" ? ordered[next++]! : m));
-}
 
 // ── Draft validation flags ─────────────────────────────────────────────────
 
@@ -189,7 +142,7 @@ export class MarkerEditor {
 
 	configurePrioritySetting(
 		setting: Setting,
-		marker: Extract<MarkerDef, { kind: "priority" }>,
+		marker: PriorityMarker,
 	): Setting {
 		setting.settingEl.addClass(
 			"mr-settings-marker-row",
@@ -211,7 +164,7 @@ export class MarkerEditor {
 		});
 
 		// Badge goes to row1 directly (skip updatePreview to preserve split-color dark mode)
-		row1.prepend(buildMarkerBadge(marker));
+		row1.prepend(buildChipBadge(marker));
 
 		const lockEl = actions.createSpan({
 			cls: "mr-settings-lock-icon",
@@ -224,7 +177,7 @@ export class MarkerEditor {
 
 	configureCustomSetting(
 		setting: Setting,
-		marker: Extract<MarkerDef, { kind: "custom" }>,
+		marker: CustomMarker,
 	): Setting {
 		setting.settingEl.addClass(
 			"mr-settings-marker-row",
@@ -235,7 +188,7 @@ export class MarkerEditor {
 		setting.nameEl.empty();
 		setting.descEl.empty();
 
-		const badgeEl = buildMarkerBadge(marker);
+		const badgeEl = buildChipBadge(marker);
 		const mode = editMode();
 		const unsaved = this.unsavedDrafts.get(marker.id);
 		// An unsaved edit holds the colors of the mode it was made in.
@@ -454,7 +407,7 @@ export class MarkerEditor {
 			return;
 		}
 
-		const marker: Extract<MarkerDef, { kind: "custom" }> = {
+		const marker: CustomMarker = {
 			kind: "custom",
 			id: this.nextCustomId(),
 			trigger: parsed.trigger,

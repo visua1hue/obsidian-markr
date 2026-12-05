@@ -9,11 +9,11 @@ import { NOTICES, notify } from "../notices";
 import { drawIcon, forgetIcon } from "../icons/vaultIcons";
 import { autoBandColor } from "../theme/autoBand";
 import { markerCssVars } from "../theme/cssVars";
-import { drawPriorityGlyph } from "../theme/priorityGlyph";
+import { chipText, drawBadgeIcon } from "../theme/badge";
 import { openHotkeysFor, printHotkey } from "./internals";
 import { editMode, type CustomMarkerDraft } from "./markerDraft";
 import { IconPickerModal } from "./markerIconModal";
-import { MAX_TRIGGER_LENGTH, type MarkerDef } from "./types";
+import { MAX_TRIGGER_LENGTH, type CustomMarker } from "./types";
 
 /** themeTextColor() for the current settings render; undefined until read. */
 let themeTextCache: string | null | undefined;
@@ -40,12 +40,6 @@ function themeTextColor(): string | null {
 	ctx.fillRect(0, 0, 1, 1);
 	const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
 	return (themeTextCache = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join(""));
-}
-
-/** Settings chips are a fixed square, so a long custom trigger shows its first
- *  character there; the full trigger is in the input beside it. */
-function chipText(trigger: string): string {
-	return Array.from(trigger)[0] ?? "";
 }
 
 /**
@@ -111,7 +105,7 @@ export function buildRowInputs(
 				el.removeClass("mr-settings-creator-badge");
 				el.addClass("mr-colorized");
 				applyColorVars(el);
-				applyBadgeContent(el, draft.icon, chipText(draft.trigger) || "·");
+				drawBadgeIcon(el, draft.icon || null, chipText(draft.trigger) || "·");
 			}
 		}
 
@@ -383,7 +377,7 @@ export function buildHotkeyButton(
 	app: App,
 	container: HTMLElement,
 	pluginId: string,
-	marker: Extract<MarkerDef, { kind: "custom" }>,
+	marker: CustomMarker,
 	currentLabel: () => string,
 ): void {
 	const hotkey = printHotkey(app, `${pluginId}:${customCommandId(marker.id)}`);
@@ -403,37 +397,4 @@ export function buildHotkeyButton(
 			notify(NOTICES.openHotkeys);
 		}
 	});
-}
-
-/** A marker's badge as saved, for the start of its settings row. */
-export function buildMarkerBadge(marker: MarkerDef): HTMLElement {
-	const badge = createSpan();
-	badge.className = `mr-badge mr-badge--settings mr-colorized mr-badge-${marker.id}`;
-	const badgeBg = marker.badgeBg ?? (marker.kind === "priority" ? "var(--mr-marker-bg)" : undefined);
-	badge.setCssProps(markerCssVars(marker.color, badgeBg, marker.badgeBgDark));
-	badge.setAttribute("aria-hidden", "true");
-	if (marker.kind === "priority") {
-		badge.addClass("mr-badge-drawn");
-		badge.appendChild(drawPriorityGlyph(marker.id));
-	} else {
-		applyBadgeContent(badge, marker.icon ?? "", chipText(marker.trigger));
-	}
-	return badge;
-}
-
-function applyBadgeContent(
-	badge: HTMLElement,
-	icon: string,
-	fallbackText: string,
-): void {
-	const showText = (el: HTMLElement) => {
-		el.removeClass("mr-badge-icon");
-		el.setText(fallbackText);
-	};
-	if (!icon) {
-		forgetIcon(badge);
-		showText(badge);
-		return;
-	}
-	drawIcon(badge, icon, { drawn: (el) => el.addClass("mr-badge-icon"), missing: showText });
 }

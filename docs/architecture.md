@@ -57,7 +57,7 @@ Choosing a marker replaces the key, the query, and a trigger right after them in
 The editor only inspects `view.visibleRanges`, so cost follows visible lines, not file size. What keeps it cheap today:
 
 - `update()` returns early unless settings, the document, or the viewport changed, or a cursor move changed which triggers the selection touches.
-- Lines whose first content character can't start a trigger skip the trie (`firstCharSet`).
+- Lines whose first content character can't start a trigger skip the trie (`matchTriggerAt`).
 - Decorations are built once per marker per settings object and reused on every line.
 - `BadgeWidget.eq()` compares plain values, so CM6 keeps widget DOM nodes across rebuilds.
 

@@ -9,14 +9,14 @@ import {
 import type MarkrPlugin from "../main";
 import { NOTICES, notify } from "../notices";
 import { editMode } from "./markerDraft";
+import { MARKER_ID_ATTR, MarkerEditor } from "./markerEditor";
+import { openSettingsTab } from "./internals";
 import {
-	MARKER_ID_ATTR,
-	MarkerEditor,
+	autocompleteKeyError,
 	customMarkers,
 	priorityMarkers,
-} from "./markerEditor";
-import { openSettingsTab } from "./internals";
-import { autocompleteKeyError, type PluginSettings } from "./types";
+	type PluginSettings,
+} from "./types";
 
 const MARKERS_GROUP_CLS = "mr-markers-group";
 /**

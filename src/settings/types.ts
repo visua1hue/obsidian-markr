@@ -57,6 +57,49 @@ export type MarkerDef =
 			readonly badgeBgDark?: string;
 	  };
 
+export type PriorityMarker = Extract<MarkerDef, { kind: "priority" }>;
+export type CustomMarker = Extract<MarkerDef, { kind: "custom" }>;
+export type PriorityId = PriorityMarker["id"];
+
+const PRIORITY_RANK: Record<PriorityId, number> = { p1: 1, p2: 2, p3: 3 };
+
+/** Built-in markers, lowest level first, wherever they sit in `markers`. */
+export function priorityMarkers(markers: readonly MarkerDef[]): PriorityMarker[] {
+	return markers
+		.filter((m): m is PriorityMarker => m.kind === "priority")
+		.sort((a, b) => PRIORITY_RANK[a.id] - PRIORITY_RANK[b.id]);
+}
+
+/** Custom markers in their saved order. */
+export function customMarkers(markers: readonly MarkerDef[]): CustomMarker[] {
+	return markers.filter((m): m is CustomMarker => m.kind === "custom");
+}
+
+/**
+ * Puts custom markers in the order of `ids`. Custom markers missing from `ids`,
+ * such as one created since, follow in their saved order; ids without a marker,
+ * such as a deleted one, are skipped. Priority markers keep their array slots,
+ * wherever a hand edit put them. Null when custom ids repeat (only a hand edit
+ * does that), since an order by id can't tell those markers apart.
+ */
+export function orderCustomMarkers(
+	markers: readonly MarkerDef[],
+	ids: readonly string[],
+): MarkerDef[] | null {
+	const custom = customMarkers(markers);
+	const byId = new Map(custom.map((m) => [m.id, m]));
+	if (byId.size !== custom.length) return null;
+	const listed = new Set(ids);
+	const ordered: MarkerDef[] = [];
+	for (const id of ids) {
+		const marker = byId.get(id);
+		if (marker) ordered.push(marker);
+	}
+	ordered.push(...custom.filter((m) => !listed.has(m.id)));
+	let next = 0;
+	return markers.map((m) => (m.kind === "custom" ? ordered[next++]! : m));
+}
+
 export interface PluginSettings {
 	readonly markers: readonly MarkerDef[];
 	readonly priority: { readonly enabled: boolean };
