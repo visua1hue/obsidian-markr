@@ -1,25 +1,22 @@
 import { Plugin, debounce } from "obsidian";
-import { DEFAULT_SETTINGS, type MarkerDef, type PluginSettings } from "./settings/types";
+import { DEFAULT_SETTINGS, type PluginSettings } from "./settings/types";
 import { MarkrSettingTab } from "./settings";
+import { loadSettings } from "./settings/load";
 import { buildMarkrExtension } from "./editor/viewPlugin";
 import { buildPostProcessor } from "./reading/postProcessor";
+import { readingViewChanged, rerenderReadingViews } from "./reading/refresh";
 import { registerCommands, syncCustomMarkerCommands } from "./commands";
 import { registerVaultIconEvents } from "./icons/vaultEvents";
 import { MarkerSuggest } from "./editor/markerSuggest";
 
-// Priority markers aren't user-editable, so a saved copy is never user
-// intent -- always resync from defaults so fixes reach existing vaults.
-function withCurrentPriorityDefaults(markers: readonly MarkerDef[]): MarkerDef[] {
-	const defaults = new Map(
-		DEFAULT_SETTINGS.markers
-			.filter((m): m is Extract<MarkerDef, { kind: "priority" }> => m.kind === "priority")
-			.map((m) => [m.id, m]),
-	);
-	return markers.map((m) => (m.kind === "priority" ? (defaults.get(m.id) ?? m) : m));
-}
-
 export default class MarkrPlugin extends Plugin {
 	settings: PluginSettings = DEFAULT_SETTINGS;
+	/**
+	 * The settings open views were last drawn with. updateSettingsSoon()
+	 * changes `settings` before they are applied, so a comparison with the
+	 * previous `settings` would miss its changes.
+	 */
+	private applied: PluginSettings = DEFAULT_SETTINGS;
 	private readonly customCommands = new Map<string, string>();
 	/** An updateSettingsSoon() change waits for applySoon to save and apply it. */
 	private applyPending = false;
@@ -33,17 +30,8 @@ export default class MarkrPlugin extends Plugin {
 	);
 
 	async onload(): Promise<void> {
-		const loaded = (await this.loadData()) as Partial<PluginSettings> | null;
-		this.settings = loaded
-			? {
-					...DEFAULT_SETTINGS,
-					...loaded,
-					markers: withCurrentPriorityDefaults(loaded.markers ?? DEFAULT_SETTINGS.markers),
-					priority: { ...DEFAULT_SETTINGS.priority, ...(loaded.priority ?? {}) },
-					behavior: { ...DEFAULT_SETTINGS.behavior, ...(loaded.behavior ?? {}) },
-					performance: { ...DEFAULT_SETTINGS.performance, ...(loaded.performance ?? {}) },
-				}
-			: DEFAULT_SETTINGS;
+		this.settings = loadSettings(await this.loadData());
+		this.applied = this.settings;
 
 		// styles.css gates on body[data-markr] -- every window needs it, not
 		// just the main one onload alone would reach.
@@ -114,6 +102,8 @@ export default class MarkrPlugin extends Plugin {
 		await this.saveData(this.settings);
 		this.forEachBody((body) => this.markBody(body));
 		this.app.workspace.updateOptions();
+		if (readingViewChanged(this.applied, this.settings)) rerenderReadingViews(this.app);
+		this.applied = this.settings;
 		syncCustomMarkerCommands(this, () => this.settings, this.customCommands);
 	}
 
@@ -127,9 +117,5 @@ export default class MarkrPlugin extends Plugin {
 		this.settings = updater(this.settings);
 		this.applyPending = true;
 		this.applySoon();
-	}
-
-	async resetSettings(): Promise<void> {
-		await this.updateSettings(() => DEFAULT_SETTINGS);
 	}
 }

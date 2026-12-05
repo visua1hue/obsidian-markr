@@ -9,14 +9,10 @@ import {
 import type MarkrPlugin from "../main";
 import { NOTICES, notify } from "../notices";
 import { editMode } from "./markerDraft";
-import {
-	MARKER_ID_ATTR,
-	MarkerEditor,
-	customMarkers,
-	priorityMarkers,
-} from "./markerEditor";
+import { MARKER_ID_ATTR, MarkerEditor } from "./markerEditor";
+import { CONTROLS } from "./controls";
 import { openSettingsTab } from "./internals";
-import { autocompleteKeyError, type PluginSettings } from "./types";
+import { autocompleteKeyError, customMarkers, priorityMarkers } from "./types";
 
 const MARKERS_GROUP_CLS = "mr-markers-group";
 /**
@@ -122,85 +118,21 @@ export class MarkrSettingTab extends PluginSettingTab {
 		});
 	}
 
-	// Bridge for declarative `control` definitions: PluginSettings is nested +
-	// readonly, so the framework's default `plugin.settings[key]` binding can't
-	// read/write it directly. Dot-path keys route through updateSettings instead.
 	override getControlValue(key: string): unknown {
-		switch (key) {
-			case "priority.enabled":
-				return this.plugin.settings.priority.enabled;
-			case "behavior.hideMarkerWhenCursorAway":
-				return this.plugin.settings.behavior.hideMarkerWhenCursorAway;
-			case "behavior.showTooltips":
-				return this.plugin.settings.behavior.showTooltips;
-			case "behavior.autoBandTint":
-				return this.plugin.settings.behavior.autoBandTint;
-			case "behavior.autocomplete":
-				return this.plugin.settings.behavior.autocomplete;
-			case "behavior.autocompleteKey":
-				return this.plugin.settings.behavior.autocompleteKey;
-			case "performance.applyInReadingView":
-				return this.plugin.settings.performance.applyInReadingView;
-			default:
-				return undefined;
-		}
+		return CONTROLS.get(key)?.get(this.plugin.settings);
 	}
 
 	override async setControlValue(key: string, value: unknown): Promise<void> {
-		switch (key) {
-			case "priority.enabled":
-				await this.plugin.updateSettings((settings: PluginSettings) => ({
-					...settings,
-					priority: { enabled: value as boolean },
-				}));
-				// Adds or removes the built-in rows (priorityItems).
-				this.redisplayPreservingScroll();
-				return;
-			case "behavior.hideMarkerWhenCursorAway":
-				await this.plugin.updateSettings((settings: PluginSettings) => ({
-					...settings,
-					behavior: {
-						...settings.behavior,
-						hideMarkerWhenCursorAway: value as boolean,
-					},
-				}));
-				return;
-			case "behavior.showTooltips":
-				await this.plugin.updateSettings((settings: PluginSettings) => ({
-					...settings,
-					behavior: { ...settings.behavior, showTooltips: value as boolean },
-				}));
-				return;
-			case "behavior.autoBandTint":
-				await this.plugin.updateSettings((settings: PluginSettings) => ({
-					...settings,
-					behavior: { ...settings.behavior, autoBandTint: value as boolean },
-				}));
-				return;
-			case "behavior.autocomplete":
-				await this.plugin.updateSettings((settings: PluginSettings) => ({
-					...settings,
-					behavior: { ...settings.behavior, autocomplete: value as boolean },
-				}));
-				// Re-checks the key row's `disabled` in place. A full update()
-				// re-renders every marker row (about 50 ms with 150 markers).
-				this.refreshDomState();
-				return;
-			case "behavior.autocompleteKey":
-				await this.plugin.updateSettings((settings: PluginSettings) => ({
-					...settings,
-					behavior: { ...settings.behavior, autocompleteKey: value as string },
-				}));
-				return;
-			case "performance.applyInReadingView":
-				await this.plugin.updateSettings((settings: PluginSettings) => ({
-					...settings,
-					performance: {
-						...settings.performance,
-						applyInReadingView: value as boolean,
-					},
-				}));
-				return;
+		const control = CONTROLS.get(key);
+		if (!control) return;
+		await this.plugin.updateSettings((settings) => control.set(settings, value));
+		if (key === "priority.enabled") {
+			// Adds or removes the built-in rows (priorityItems).
+			this.redisplayPreservingScroll();
+		} else if (key === "behavior.autocomplete") {
+			// Re-checks the key row's `disabled` in place. A full update()
+			// re-renders every marker row (about 50 ms with 150 markers).
+			this.refreshDomState();
 		}
 	}
 
@@ -223,7 +155,7 @@ export class MarkrSettingTab extends PluginSettingTab {
 					},
 					{
 						name: "Apply in reading view",
-						desc: "May impact performance. Switch views to apply.",
+						desc: "May impact performance.",
 						control: {
 							type: "toggle",
 							key: "performance.applyInReadingView",

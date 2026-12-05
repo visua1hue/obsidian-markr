@@ -4,8 +4,9 @@ import type { ThemeMode } from "../theme/autoBand";
 import {
 	makeTrigger,
 	type ColorPair,
+	type CustomMarker,
 	type MarkerColor,
-	type MarkerDef,
+	type PriorityMarker,
 	type Trigger,
 } from "./types";
 
@@ -101,7 +102,7 @@ export function parseDraft(
 }
 
 export function draftFromMarker(
-	marker: Extract<MarkerDef, { kind: "custom" }>,
+	marker: CustomMarker,
 	mode: ThemeMode,
 ): CustomMarkerDraft {
 	const light = lightPair(marker.color);
@@ -127,7 +128,7 @@ export function draftFromMarker(
 
 /** Display only (priority rows are read-only): the colors in use in `mode`. */
 export function draftFromPriority(
-	marker: Extract<MarkerDef, { kind: "priority" }>,
+	marker: PriorityMarker,
 	mode: ThemeMode,
 ): CustomMarkerDraft {
 	const light = lightPair(marker.color);

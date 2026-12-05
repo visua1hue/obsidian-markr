@@ -38,6 +38,10 @@ const mrState = () => (window.__mrPreview ??= {});
 window.__mrSetup = () => {
 	const state = mrState();
 	state.dark = document.body.hasClass("theme-dark");
+	// Obsidian sets the vault's own font choice in these same properties.
+	state.fonts ??= Object.fromEntries(
+		Object.keys(MR_FONTS).map((name) => [name, document.body.style.getPropertyValue(name)]),
+	);
 	for (const [name, value] of Object.entries(MR_FONTS)) document.body.style.setProperty(name, value);
 	app.setting.close();
 	return "fonts set";
@@ -198,7 +202,11 @@ window.__mrTeardown = async () => {
 	const state = mrState();
 	document.getElementById("mr-preview-hero")?.remove();
 	document.getElementById("mr-preview-snippet")?.remove();
-	for (const name of Object.keys(MR_FONTS)) document.body.style.removeProperty(name);
+	for (const name of Object.keys(MR_FONTS)) {
+		const saved = state.fonts?.[name];
+		if (saved) document.body.style.setProperty(name, saved);
+		else document.body.style.removeProperty(name);
+	}
 	document.querySelector("#markr-settings")?.style.removeProperty("max-width");
 	// Close the note's tabs first and let their pending save land: a save
 	// that runs after the delete would create the note again.

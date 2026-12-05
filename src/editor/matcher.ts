@@ -40,10 +40,6 @@ export class Matcher {
 		node.def = def;
 	}
 
-	firstCharSet(): Set<string> {
-		return this.firstChars;
-	}
-
 	/** Longest-match-wins lookup at the given offset within the text. */
 	matchAt(text: string, offset: number): MatchResult | null {
 		let node = this.root;
@@ -61,6 +57,33 @@ export class Matcher {
 		}
 		return best;
 	}
+
+	/**
+	 * The longest trigger at `offset` that whitespace or the end of the text
+	 * follows, so "!!!!" and "!hello" don't match. Text whose first character
+	 * starts no trigger skips the trie.
+	 */
+	matchTriggerAt(text: string, offset: number): MatchResult | null {
+		const first = text[offset];
+		if (first === undefined || !this.firstChars.has(first)) return null;
+		const result = this.matchAt(text, offset);
+		if (!result) return null;
+		const after = text[offset + result.trigger.length];
+		return after === undefined || /\s/.test(after) ? result : null;
+	}
+}
+
+/** One matcher per settings object; settings are replaced, never changed in place. */
+const matchers = new WeakMap<PluginSettings, Matcher>();
+
+/** The matcher for `settings`, built on first use. */
+export function matcherFor(settings: PluginSettings): Matcher {
+	let matcher = matchers.get(settings);
+	if (!matcher) {
+		matcher = new Matcher(settings);
+		matchers.set(settings, matcher);
+	}
+	return matcher;
 }
 
 /**
@@ -76,13 +99,6 @@ export function matchListLine(text: string, matcher: Matcher): (MatchResult & { 
 	const m = LIST_PREFIX.exec(text);
 	if (!m) return null;
 	const contentStart = m[0].length;
-	const firstChar = text[contentStart];
-	if (!firstChar || !matcher.firstCharSet().has(firstChar)) return null;
-	const result = matcher.matchAt(text, contentStart);
-	if (!result) return null;
-	// Trigger must be followed by whitespace or end of line — otherwise
-	// "!!!!" or "!hello" shouldn't match a priority trigger.
-	const after = text[result.offset + result.trigger.length];
-	if (after !== undefined && !/\s/.test(after)) return null;
-	return { ...result, contentStart };
+	const result = matcher.matchTriggerAt(text, contentStart);
+	return result ? { ...result, contentStart } : null;
 }

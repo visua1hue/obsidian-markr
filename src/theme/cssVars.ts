@@ -57,12 +57,9 @@ export function markerCssVars(
 	return vars;
 }
 
-export function markerStyleAttr(
-	color: MarkerColor,
-	badgeBg?: string,
-	badgeBgDark?: string,
-): string {
-	return Object.entries(markerCssVars(color, badgeBg, badgeBgDark))
+/** `vars` as a style attribute, for CM6 decorations, which take no CSSOM. */
+export function markerStyleAttr(vars: MarkerCssVars): string {
+	return Object.entries(vars)
 		.map(([key, value]) => `${key}: ${value};`)
 		.join(" ");
 }

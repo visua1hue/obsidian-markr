@@ -12,9 +12,10 @@ import {
 } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import type { MarkerDef, PluginSettings } from "../settings/types";
-import { Matcher, matchListLine } from "./matcher";
+import { type Matcher, matchListLine, matcherFor } from "./matcher";
 import { type BadgeContent, BadgeWidget } from "./widgets";
-import { markerCssVars, markerStyleAttr } from "../theme/cssVars";
+import { badgeCssVars } from "../theme/badge";
+import { markerStyleAttr } from "../theme/cssVars";
 
 interface MarkerDecorations {
 	line: Decoration;
@@ -28,11 +29,8 @@ function buildMarkerDecorations(
 	def: MarkerDef,
 	showTooltips: boolean,
 ): MarkerDecorations {
-	const badgeBg =
-		def.badgeBg ??
-		(def.kind === "priority" ? "var(--mr-marker-bg)" : undefined);
-	const cssVars = markerCssVars(def.color, badgeBg, def.badgeBgDark);
-	const style = markerStyleAttr(def.color, badgeBg, def.badgeBgDark);
+	const cssVars = badgeCssVars(def);
+	const style = markerStyleAttr(cssVars);
 	const content: BadgeContent | null =
 		def.kind === "priority"
 			? { kind: "priority", id: def.id }
@@ -105,7 +103,7 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 
 			constructor(view: EditorView) {
 				this.settingsRef = getSettings();
-				this.matcher = new Matcher(this.settingsRef);
+				this.matcher = matcherFor(this.settingsRef);
 				this.decorations = this.build(view);
 			}
 
@@ -115,7 +113,7 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 
 				if (settingsChanged) {
 					this.settingsRef = currentSettings;
-					this.matcher = new Matcher(currentSettings);
+					this.matcher = matcherFor(currentSettings);
 					this.markerDecorations.clear();
 				}
 
