@@ -64,10 +64,12 @@ export class Matcher {
 }
 
 /**
- * List bullet (or number), its spacing, and an optional task checkbox:
- * "- ", "* [x] ", "1. ", "2) [ ] ". A marker's trigger starts right after it.
+ * Quote markers, list bullet (or number), its spacing, and an optional task
+ * checkbox: "- ", "* [x] ", "1. ", "2) [ ] ", "> - ", "- [/] ". A marker's
+ * trigger starts right after it. Any one-character status counts as a task,
+ * as Obsidian renders "[/]" and "[-]" as checkboxes too.
  */
-export const LIST_PREFIX = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)/;
+export const LIST_PREFIX = /^((?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+(?:\[[^\]]\]\s+)?)/;
 
 /** Returns marker match for a list-item line, or null. */
 export function matchListLine(text: string, matcher: Matcher): (MatchResult & { contentStart: number }) | null {
