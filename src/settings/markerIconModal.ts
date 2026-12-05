@@ -26,6 +26,11 @@ const CHECK_BATCH = 20;
 export class IconPickerModal extends FuzzySuggestModal<IconItem> {
 	private checking = false;
 	/**
+	 * The list while the picker is open. Obsidian asks for it on every
+	 * keystroke, and building it walks every file in the vault.
+	 */
+	private items: IconItem[] | null = null;
+	/**
 	 * Set once the user moves the selection. A refresh would move it back to
 	 * the first entry, "No Icon (Reset)", where Enter clears the icon; after
 	 * this, files checked in the background appear on the next keystroke.
@@ -47,14 +52,16 @@ export class IconPickerModal extends FuzzySuggestModal<IconItem> {
 	}
 
 	override getItems(): IconItem[] {
+		if (this.items) return this.items;
 		const files: IconItem[] = Platform.isMobile
 			? []
 			: this.usableSvgFiles().map((file) => ({ kind: "file", file }));
-		return [
+		this.items = [
 			{ kind: "none" },
 			...files,
 			...getIconIds().map((id): IconItem => ({ kind: "icon", id })),
 		];
+		return this.items;
 	}
 
 	override getItemText(item: IconItem): string {
@@ -129,7 +136,9 @@ export class IconPickerModal extends FuzzySuggestModal<IconItem> {
 		} finally {
 			this.checking = false;
 		}
-		// Runs getItems() again with the current query.
+		// Rebuilt with the files just checked. Runs getItems() again with the
+		// current query, or on the next keystroke once the selection moved.
+		this.items = null;
 		if (!this.navigated) this.inputEl.dispatchEvent(new Event("input"));
 	}
 }
