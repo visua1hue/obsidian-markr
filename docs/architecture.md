@@ -15,7 +15,9 @@ Live Preview (`src/editor/viewPlugin.ts`) adds two decorations per marked list l
    - `Decoration.replace` with a `BadgeWidget` (drawn priority glyph or icon) while the trigger is hidden.
    - `Decoration.mark` that styles the raw trigger text while a cursor or selection touches it, edges included. The cursor after the space that follows the trigger doesn't count, so typing the item text never reveals it.
 
-Reading view (`src/reading/postProcessor.ts`) wraps each marked item's own label run in one `.mr-rv-row`. The tint never spills into nested lists or continuation paragraphs. Live Preview is the reference look, so align Reading view to it, not the other way round.
+Reading view (`src/reading/postProcessor.ts`) wraps each marked item's own label run in one `.mr-rv-row`. The tint never spills into nested lists, continuation paragraphs, or lines after a `<br>`. Live Preview is the reference look, so align Reading view to it, not the other way round.
+
+Both views decide with `matchListLine` on the markdown line. Rendered text has lost the markdown, so `==! x==`, `\! x` and `&#33; x` all read as `! x` there. Reading view finds the line from `ctx.getSectionInfo()` and the item's `data-line`. Where Obsidian gives no section info, as in embeds and hover previews, it falls back to matching the rendered text.
 
 Colors are inline CSS variables on each decoration (`src/theme/cssVars.ts`). `styles.css` picks the light or dark set from `body.theme-light` or `body.theme-dark`, and only under `body[data-markr]`, which `main.ts` sets on load and removes on unload.
 
@@ -36,7 +38,9 @@ Treat vault SVG files as untrusted input. `svgImport.ts` cleans each file, recol
 
 `src/editor/matcher.ts` builds a trie of triggers once per settings change. `matchAt` returns the longest match, so `!!!` never parses as `!!` plus `!`.
 
-`matchListLine` anchors the lookup right after the list bullet and an optional task checkbox. A trigger later in the line can never match, which is the false match the original plugin had (its issue #67). This needs no `syntaxTree` walk. A trigger must be followed by whitespace or the end of the line, so `!!!!` and `!hello` don't match.
+`matchListLine` anchors the lookup right after any `>` quote markers, the list bullet, and an optional task checkbox with any one-character status (`[ ]`, `[x]`, `[/]`). A trigger later in the line can never match, which is the false match the original plugin had (its issue #67). The anchor needs no `syntaxTree` walk. A trigger must be followed by whitespace or the end of the line, so `!!!!` and `!hello` don't match.
+
+Live Preview also skips a match whose trigger the syntax tree puts in a code block or a `%%` comment, since Reading view renders no list there. This runs only on lines that matched. The view plugin rebuilds when the tree changes, because the parser can finish visible lines after they are shown.
 
 ## Marker autocomplete
 
