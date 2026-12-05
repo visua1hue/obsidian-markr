@@ -215,7 +215,11 @@ export class MarkerEditor {
 			attr: { type: "button" },
 		});
 		setIcon(deleteBtn, "x");
+		// The row fades out before it is removed; clicks during the fade are ignored.
+		let removing = false;
 		deleteBtn.addEventListener("click", () => {
+			if (removing) return;
+			removing = true;
 			const removed = this.plugin.updateSettings(
 				(settings: PluginSettings) => ({
 					...settings,
@@ -268,7 +272,10 @@ export class MarkerEditor {
 			attr: { type: "button" },
 		});
 		setIcon(cancelBtn, "x");
+		let cancelled = false;
 		cancelBtn.addEventListener("click", () => {
+			if (cancelled) return;
+			cancelled = true;
 			this.cancelCreatorInPlace(setting.settingEl);
 		});
 
@@ -417,14 +424,16 @@ export class MarkerEditor {
 			...badgeFromDraft(this.creatorDraft),
 		};
 
+		// Closed before the save's await: another blur meanwhile, such as
+		// from a color swatch, finds an empty draft instead of committing
+		// again and calling the new marker's trigger taken.
+		this.creatorOpen = false;
+		this.creatorDraft = { ...DEFAULT_DRAFT };
+		this.creatorRefs = null;
 		await this.plugin.updateSettings((settings: PluginSettings) => ({
 			...settings,
 			markers: [...settings.markers, marker],
 		}));
-
-		this.creatorOpen = false;
-		this.creatorDraft = { ...DEFAULT_DRAFT };
-		this.creatorRefs = null;
 		this.redisplay();
 	}
 
