@@ -10,6 +10,7 @@ import {
 	type EditorState,
 	RangeSetBuilder,
 } from "@codemirror/state";
+import { syntaxTree } from "@codemirror/language";
 import type { MarkerDef, PluginSettings } from "../settings/types";
 import { Matcher, matchListLine } from "./matcher";
 import { type BadgeContent, BadgeWidget } from "./widgets";
@@ -71,6 +72,16 @@ function touches(selection: EditorSelection, from: number, to: number): boolean 
 	return selection.ranges.some((r) => r.from <= to && r.to >= from);
 }
 
+/**
+ * True when Obsidian's parser puts `pos` in a code block or a `%%` comment,
+ * where Reading view renders no list. Node names are Obsidian's token classes
+ * joined by "_", such as "hmd-codeblock" or "comment_list-1".
+ */
+function inCodeOrComment(state: EditorState, pos: number): boolean {
+	const tokens = syntaxTree(state).resolveInner(pos, 1).name.split("_");
+	return tokens.includes("hmd-codeblock") || tokens.includes("comment");
+}
+
 /** Positions of the triggers the selection reveals, as a comparable key. */
 function revealKey(triggers: readonly TriggerRange[], state: EditorState): string {
 	return triggers
@@ -117,11 +128,16 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 					currentSettings.behavior.hideMarkerWhenCursorAway &&
 					revealKey(this.triggers, u.state) !== this.revealed;
 
+				// The parser can finish visible lines after the update that
+				// showed them, which changes what inCodeOrComment() reports.
+				const treeChanged = syntaxTree(u.startState) !== syntaxTree(u.state);
+
 				if (
 					!settingsChanged &&
 					!u.docChanged &&
 					!u.viewportChanged &&
-					!revealChanged
+					!revealChanged &&
+					!treeChanged
 				) {
 					return;
 				}
@@ -166,9 +182,9 @@ export function buildMarkrExtension(getSettings: () => PluginSettings) {
 						seenLines.add(line.number);
 
 						const match = matchListLine(line.text, this.matcher);
-						if (match) {
+						const markerFrom = line.from + (match?.offset ?? 0);
+						if (match && !inCodeOrComment(view.state, markerFrom)) {
 							const decorations = this.decorationsFor(match.def);
-							const markerFrom = line.from + match.offset;
 							const markerTo = markerFrom + match.trigger.length;
 							const showWidget =
 								decorations.widget !== null &&
