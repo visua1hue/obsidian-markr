@@ -223,7 +223,7 @@ export class MarkrSettingTab extends PluginSettingTab {
 					},
 					{
 						name: "Apply in reading view",
-						desc: "May impact performance. Switch views to apply.",
+						desc: "May impact performance.",
 						control: {
 							type: "toggle",
 							key: "performance.applyInReadingView",

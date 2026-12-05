@@ -8,6 +8,7 @@ import {
 import { MarkrSettingTab } from "./settings";
 import { buildMarkrExtension } from "./editor/viewPlugin";
 import { buildPostProcessor } from "./reading/postProcessor";
+import { readingViewChanged, rerenderReadingViews } from "./reading/refresh";
 import { registerCommands, syncCustomMarkerCommands } from "./commands";
 import { registerVaultIconEvents } from "./icons/vaultEvents";
 import { MarkerSuggest } from "./editor/markerSuggest";
@@ -21,6 +22,12 @@ function withCurrentPriorityDefaults(markers: readonly MarkerDef[]): MarkerDef[]
 
 export default class MarkrPlugin extends Plugin {
 	settings: PluginSettings = DEFAULT_SETTINGS;
+	/**
+	 * The settings open views were last drawn with. updateSettingsSoon()
+	 * changes `settings` before they are applied, so a comparison with the
+	 * previous `settings` would miss its changes.
+	 */
+	private applied: PluginSettings = DEFAULT_SETTINGS;
 	private readonly customCommands = new Map<string, string>();
 	/** An updateSettingsSoon() change waits for applySoon to save and apply it. */
 	private applyPending = false;
@@ -45,6 +52,7 @@ export default class MarkrPlugin extends Plugin {
 					performance: { ...DEFAULT_SETTINGS.performance, ...(loaded.performance ?? {}) },
 				}
 			: DEFAULT_SETTINGS;
+		this.applied = this.settings;
 
 		// styles.css gates on body[data-markr] -- every window needs it, not
 		// just the main one onload alone would reach.
@@ -115,6 +123,8 @@ export default class MarkrPlugin extends Plugin {
 		await this.saveData(this.settings);
 		this.forEachBody((body) => this.markBody(body));
 		this.app.workspace.updateOptions();
+		if (readingViewChanged(this.applied, this.settings)) rerenderReadingViews(this.app);
+		this.applied = this.settings;
 		syncCustomMarkerCommands(this, () => this.settings, this.customCommands);
 	}
 
