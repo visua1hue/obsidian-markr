@@ -200,35 +200,16 @@ function buildRow(target: RowTarget, match: MatchResult): HTMLElement {
 	row.className = `mr-rv-row mr-rv-row--${target.kind} mr-line-${match.def.id} mr-colorized`;
 	row.setCssProps(markerCssVars(match.def.color));
 
-	if (
-		target.kind === "task" &&
-		target.checkbox &&
-		target.checkbox.parentNode === target.contentHost
-	) {
-		return assembleTaskRow(target, row);
-	}
-	return assemblePlainRow(target, row);
-}
-
-function assembleTaskRow(target: RowTarget, row: HTMLElement): HTMLElement {
-	const checkbox = target.checkbox!;
-	// Insert row immediately after the checkbox; Obsidian's native checkbox
-	// CSS selector (ul > li.task-list-item > p > .task-list-item-checkbox)
-	// remains unbroken since the checkbox stays in its original parent.
-	target.contentHost.insertBefore(row, checkbox.nextSibling);
-
-	let node: ChildNode | null = row.nextSibling;
-	while (node && !isBlockBoundary(node)) {
-		const next = node.nextSibling;
-		row.appendChild(node);
-		node = next;
-	}
-	return row;
-}
-
-function assemblePlainRow(target: RowTarget, row: HTMLElement): HTMLElement {
-	const anchor = firstLabelAnchor(target.contentHost);
-	target.contentHost.insertBefore(row, anchor);
+	// A task row goes right after its checkbox, which stays in its parent:
+	// Obsidian's checkbox CSS (ul > li.task-list-item > p >
+	// .task-list-item-checkbox) keeps matching. Other rows go before the
+	// label, after the bullet and collapse indicator.
+	const { checkbox, contentHost } = target;
+	const anchor =
+		target.kind === "task" && checkbox && checkbox.parentNode === contentHost
+			? checkbox.nextSibling
+			: firstLabelAnchor(contentHost);
+	contentHost.insertBefore(row, anchor);
 
 	let node: ChildNode | null = row.nextSibling;
 	while (node && !isBlockBoundary(node)) {
